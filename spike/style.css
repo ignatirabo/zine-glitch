@@ -1,0 +1,33 @@
+:root { --red:#b62724; --ink:#1d1b1a; background:#f5f1e8; color:var(--ink); font:15px Arial,sans-serif; }
+* { box-sizing:border-box }
+main { max-width:1200px; margin:auto; padding:2vw }
+header, .caption, label { display:flex; align-items:center; justify-content:space-between; gap:8px }
+header { border-bottom:4px solid; padding-bottom:14px; margin-bottom:24px }
+h1 { font-size:clamp(34px,6vw,86px); line-height:1; letter-spacing:-.08em; margin:0; font-weight:1000 }
+h1 span { color:var(--red) }
+header b, .caption, output, footer { font:13px monospace; text-transform:uppercase }
+header b { background:var(--ink); color:white; padding:8px; text-align:center }
+section { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:32px }
+.print { display:flex; flex-direction:column }
+#paper { flex:1; display:grid; place-items:center; padding:18px; border:1px solid; background:repeating-linear-gradient(135deg,#dedbd2 0 1px,transparent 1px 6px) }
+canvas { max-width:100%; max-height:64vh; box-shadow:0 3px 8px #0003; object-fit:contain; image-rendering:pixelated }
+.caption { min-height:42px; flex-wrap:wrap; padding:6px 0; overflow-wrap:anywhere }
+button,input { font:inherit; color:inherit; accent-color:var(--red) }
+button { background:transparent; border:1px solid; padding:10px; font-weight:bold; cursor:pointer; width:100% }
+button:hover:enabled { background:var(--ink); color:white }
+button:disabled { opacity:.55; cursor:default }
+#compare { font:inherit; text-transform:uppercase; padding:5px 8px; width:auto }
+#save { background:var(--red); color:white; border:0; margin-top:12px; padding:15px }
+#save:hover:enabled { background:var(--ink) }
+label { flex-wrap:wrap; margin:20px 0; font-weight:bold }
+input[type=range] { display:block; width:100%; margin:0 }
+input[type=number] { padding:7px; border:1px solid; width:70%; background:transparent }
+p { line-height:1.4 }
+footer { border-top:1px solid; padding-top:12px; margin:24px 0; line-height:1.6 }
+@media(max-width:720px) {
+  section { display:block }
+  aside { margin-top:18px }
+  #paper { padding:8px }
+  canvas { max-height:42vh }
+  .caption, header b { font-size:11px }
+}

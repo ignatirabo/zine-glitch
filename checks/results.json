@@ -1,0 +1,528 @@
+{
+  "desktop": {
+    "browser": "159.0.8154.113",
+    "assets": {
+      "/zine-glitch/worker.js": 6882,
+      "/zine-glitch/random.js": 3152,
+      "/zine-glitch/jpeg.js": 2963,
+      "/zine-glitch/kernel.wasm": 23814
+    },
+    "mean_case_mae": 0.0,
+    "cases": [
+      {
+        "case": "bloom-5",
+        "size": [
+          924,
+          574
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "bloom-3",
+        "size": [
+          924,
+          574
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "bloom-12",
+        "size": [
+          924,
+          574
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "bloom-custom",
+        "size": [
+          924,
+          574
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "gradient-5",
+        "size": [
+          256,
+          256
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "gradient-3",
+        "size": [
+          256,
+          256
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "gradient-12",
+        "size": [
+          256,
+          256
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "gradient-custom",
+        "size": [
+          256,
+          256
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "alpha-5",
+        "size": [
+          301,
+          225
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "alpha-3",
+        "size": [
+          301,
+          225
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "alpha-12",
+        "size": [
+          301,
+          225
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "alpha-custom",
+        "size": [
+          301,
+          225
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "rotated-5",
+        "size": [
+          574,
+          924
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "rotated-3",
+        "size": [
+          574,
+          924
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "rotated-12",
+        "size": [
+          574,
+          924
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "rotated-custom",
+        "size": [
+          574,
+          924
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "landscape-5",
+        "size": [
+          3840,
+          2400
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "landscape-3",
+        "size": [
+          3840,
+          2400
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "landscape-12",
+        "size": [
+          3840,
+          2400
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "landscape-custom",
+        "size": [
+          3840,
+          2400
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      }
+    ],
+    "cold_ms": 165.1,
+    "init_ms": 8.4,
+    "warm_median_ms": 71.7,
+    "warm_preview_ms": [
+      72.6,
+      77.7,
+      70.8,
+      79.9,
+      90.2,
+      69.2,
+      69.1,
+      73.8,
+      70.8,
+      69.5
+    ],
+    "warm_stage_medians": {
+      "sample_ms": 21.05,
+      "variation_ms": 9.2,
+      "pairs_ms": 8.75,
+      "chroma_ms": 8.75,
+      "dct_ms": 1.5,
+      "jpeg_ms": 19.4,
+      "expand_ms": 2.25,
+      "wasm_bytes": 8454144.0,
+      "allocated_bytes": 7396690.0,
+      "copied_bytes": 5210572.0
+    },
+    "peak_wasm_bytes": 84082688,
+    "export": {
+      "worker_ms": 354.39999997615814,
+      "preview_ms": 358.1999999284744,
+      "total_ms": 488.09999990463257,
+      "png_bytes": 1023189,
+      "timings": {
+        "sample_ms": 240.60000002384186,
+        "variation_ms": 11,
+        "pairs_ms": 11.799999952316284,
+        "chroma_ms": 14.100000023841858,
+        "dct_ms": 2.600000023841858,
+        "jpeg_ms": 25.799999952316284,
+        "expand_ms": 47.5,
+        "wasm_bytes": 84082688,
+        "allocated_bytes": 50220189,
+        "copied_bytes": 75277872
+      }
+    }
+  },
+  "emulated": {
+    "browser": "159.0.8154.113",
+    "assets": {
+      "/zine-glitch/worker.js": 6882,
+      "/zine-glitch/random.js": 3152,
+      "/zine-glitch/jpeg.js": 2963,
+      "/zine-glitch/kernel.wasm": 23814
+    },
+    "mean_case_mae": 0.0,
+    "cases": [
+      {
+        "case": "bloom-5",
+        "size": [
+          924,
+          574
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "bloom-3",
+        "size": [
+          924,
+          574
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "bloom-12",
+        "size": [
+          924,
+          574
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "bloom-custom",
+        "size": [
+          924,
+          574
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "gradient-5",
+        "size": [
+          256,
+          256
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "gradient-3",
+        "size": [
+          256,
+          256
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "gradient-12",
+        "size": [
+          256,
+          256
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "gradient-custom",
+        "size": [
+          256,
+          256
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "alpha-5",
+        "size": [
+          301,
+          225
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "alpha-3",
+        "size": [
+          301,
+          225
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "alpha-12",
+        "size": [
+          301,
+          225
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "alpha-custom",
+        "size": [
+          301,
+          225
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "rotated-5",
+        "size": [
+          574,
+          924
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "rotated-3",
+        "size": [
+          574,
+          924
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "rotated-12",
+        "size": [
+          574,
+          924
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "rotated-custom",
+        "size": [
+          574,
+          924
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "landscape-5",
+        "size": [
+          3840,
+          2400
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true,
+        "repeatable": true
+      },
+      {
+        "case": "landscape-3",
+        "size": [
+          3840,
+          2400
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "landscape-12",
+        "size": [
+          3840,
+          2400
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      },
+      {
+        "case": "landscape-custom",
+        "size": [
+          3840,
+          2400
+        ],
+        "mae": 0.0,
+        "exact_pct": 100.0,
+        "opaque": true
+      }
+    ],
+    "cold_ms": 161.9,
+    "init_ms": 8.9,
+    "warm_median_ms": 77.85,
+    "warm_preview_ms": [
+      91.6,
+      83.1,
+      84.3,
+      82.7,
+      79.1,
+      70.2,
+      76.6,
+      72.6,
+      71.1,
+      68.6
+    ],
+    "warm_stage_medians": {
+      "sample_ms": 22.6,
+      "variation_ms": 9.15,
+      "pairs_ms": 9.25,
+      "chroma_ms": 9.1,
+      "dct_ms": 1.6,
+      "jpeg_ms": 20.6,
+      "expand_ms": 2.8,
+      "wasm_bytes": 8454144.0,
+      "allocated_bytes": 7396690.0,
+      "copied_bytes": 5210572.0
+    },
+    "peak_wasm_bytes": 84082688,
+    "export": {
+      "worker_ms": 329.60000002384186,
+      "preview_ms": 336.60000002384186,
+      "total_ms": 504.89999997615814,
+      "png_bytes": 1023189,
+      "timings": {
+        "sample_ms": 212.89999997615814,
+        "variation_ms": 12.600000023841858,
+        "pairs_ms": 11.700000047683716,
+        "chroma_ms": 12.5,
+        "dct_ms": 2.399999976158142,
+        "jpeg_ms": 33,
+        "expand_ms": 43.299999952316284,
+        "wasm_bytes": 84082688,
+        "allocated_bytes": 50220189,
+        "copied_bytes": 75277872
+      }
+    }
+  }
+}

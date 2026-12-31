@@ -1,0 +1,60 @@
+namespace kernel
+
+priv fn byte(x: f32) -> u8 {
+    std.f32.round_ties_even(std.f32.clamp(x, 0.0, 255.0)).to_u8()
+}
+
+// Match the measured NumPy matmul order on this host: even and odd
+// lanes accumulate independently with one f32 rounding per multiply-add.
+// Process a single channel in place. The caller offsets data to the desired
+// channel and passes stride 1 for planar, 3 for YCbCr, or 4 for YCbCrA.
+@overflow(wrap)
+@export("chroma")
+pub fn chroma(mut data: [u8], matrix: [f32], width: u32, height: u32, stride: u32) {
+    let w = width.to_u64()
+    let h = height.to_u64()
+    let s = stride.to_u64()
+    let tmp: [f32; 128] = [0.0; 128]
+    for by in 0..((h + 15) / 16) {
+        for bx in 0..((w + 15) / 16) {
+            for y in 0..8 {
+                for x in 0..16 {
+                    let ix = std.num.min(bx * 16 + x, w - 1)
+                    let even: f32 = 0.0
+                    let odd: f32 = 0.0
+                    for pair in 0..8 {
+                        let k = pair * 2
+                        let iy = std.num.min(by * 16 + k, h - 1)
+                        let jy = std.num.min(iy + 1, h - 1)
+                        let a = matrix[16*y+k].to_f64() * data[s * (iy*w + ix)].to_f64()
+                        let b = matrix[16*y+k+1].to_f64() * data[s * (jy*w + ix)].to_f64()
+                        even = (even.to_f64() + a).to_f32()
+                        odd = (odd.to_f64() + b).to_f32()
+                    }
+                    tmp[16 * y + x] = even + odd
+                }
+            }
+            for y in 0..8 {
+                for x in 0..8 {
+                    let even: f32 = 0.0
+                    let odd: f32 = 0.0
+                    for pair in 0..8 {
+                        let k = pair * 2
+                        let a = tmp[16*y+k].to_f64() * matrix[16*x+k].to_f64()
+                        let b = tmp[16*y+k+1].to_f64() * matrix[16*x+k+1].to_f64()
+                        even = (even.to_f64() + a).to_f32()
+                        odd = (odd.to_f64() + b).to_f32()
+                    }
+                    let sample = byte(even + odd)
+                    for dy in 0..2 {
+                        for dx in 0..2 {
+                            let iy = by * 16 + y * 2 + dy
+                            let ix = bx * 16 + x * 2 + dx
+                            if iy < h && ix < w { data[s * (iy * w + ix)] = sample }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

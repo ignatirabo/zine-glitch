@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Zine Glitch · Blood / Wasm</title>
+<link rel="stylesheet" href="./style.css">
+<main>
+  <header><h1>ZINE<span>GLITCH</span></h1><b>Blood / Wasm</b></header>
+  <section>
+    <div class="print">
+      <div class="caption"><strong id="name">Bloom</strong><button id="compare" disabled>Show original</button></div>
+      <div id="paper"><canvas width="600" height="400" aria-label="Processed preview"></canvas></div>
+      <div class="caption"><span id="dimensions"></span><span role="status" id="status">Loading…</span></div>
+    </div>
+    <aside>
+      <button id="open">+ Open photo</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <p>Or drop a photo here. Processing stays on this device.</p>
+      <form>
+        <label>Period <output for="period"></output><input type="range" id="period" min="0.25" max="20" step="0.25" value="5"></label>
+        <label>Phase <output for="phase"></output><input type="range" id="phase" min="0" max="1" step="0.01" value="0"></label>
+        <label>Color <output for="color"></output><input type="range" id="color" min="0" max="10" step="0.1" value="1"></label>
+        <label>Pixel size <output for="pixel"></output><input type="range" id="pixel" min="0" max="20" step="1" value="0"></label>
+        <label>Seed <input id="seed" type="number" min="0" max="9007199254740991" step="1" value="42" required></label>
+        <button type="reset">Reset</button>
+      </form>
+      <button id="save" disabled>Download PNG ↓</button>
+    </aside>
+  </section>
+  <footer>16 × 16 chroma reduction &nbsp; / &nbsp; JPEG 4:2:0 &nbsp; / &nbsp; Full-size preview</footer>
+</main>
+<script type="module" src="./app.js"></script>
+</html>

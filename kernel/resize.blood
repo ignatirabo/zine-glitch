@@ -1,0 +1,107 @@
+namespace kernel
+
+// Filters are compact rows of (start, count, normalized coefficients..., padding).
+// Double precision accumulation followed by a single cast matches Pillow F mode.
+@overflow(wrap)
+@export("sample")
+pub fn sample(mut src: [u8], mut dst: [f32], filter: [f64], width: u32, out_width: u32) {
+    let w = width.to_u64()
+    let ow = out_width.to_u64()
+    let pitch = filter.len() / ow
+    for i in 0..(src.len() / 4) {
+        let a = src[4*i + 3].to_u32()
+        if a < 255 {
+            for c in 0..3 {
+                let j = 4*i+c
+                src[j] = ((src[j].to_u32() * a + 255 * (255 - a) + 127) / 255).to_u8()
+            }
+        }
+    }
+    for y in 0..(src.len() / (w * 4)) {
+        for x in 0..ow {
+            let row = x * pitch
+            let start = filter[row].to_u64()
+            let count = filter[row + 1].to_u64()
+            let sum: [f64; 3] = [0.0; 3]
+            for k in 0..count {
+                let i = (y * w + start + k) * 4
+
+                let weight = filter[row + k + 2]
+                for c in 0..3 {
+                    let v = src[i+c]
+                    sum[c] = sum[c] + v.to_f64() * weight
+                }
+            }
+            for c in 0..3 { dst[(y * ow + x) * 3 + c] = sum[c].to_f32() }
+        }
+    }
+}
+
+@overflow(wrap)
+@export("noise")
+pub fn noise(src: [f32], mut dst: [f32], filter: [f64], width: u32, out_width: u32) {
+    let w = width.to_u64()
+    let ow = out_width.to_u64()
+    let pitch = filter.len() / ow
+    let plane = src.len() / 3
+    for y in 0..(plane / w) {
+        for x in 0..ow {
+            let row = x * pitch
+            let start = filter[row].to_u64()
+            let count = filter[row + 1].to_u64()
+            for c in 0..3 {
+                let sum: f64 = 0.0
+                for k in 0..count {
+                    sum = sum + src[c * plane + y * w + start + k].to_f64() * filter[row + k + 2]
+                }
+                dst[(y * ow + x) * 3 + c] = sum.to_f32()
+            }
+        }
+    }
+}
+
+@overflow(wrap)
+@export("vertical")
+pub fn vertical(src: [f32], mut dst: [f32], filter: [f64], width: u32, amplitude: f32) {
+    let w = width.to_u64() * 3
+    let h = dst.len() / w
+    let pitch = filter.len() / h
+    for y in 0..h {
+        let row = y * pitch
+        let start = filter[row].to_u64()
+        let count = filter[row + 1].to_u64()
+        for i in 0..w {
+            let sum: f64 = 0.0
+            for k in 0..count {
+                sum = sum + src[(start + k) * w + i].to_f64() * filter[row + k + 2]
+            }
+            let j = y * w + i
+            if amplitude == 0.0 {
+                dst[j] = sum.to_f32()
+            } else {
+                dst[j] = dst[j] + sum.to_f32() * amplitude
+            }
+        }
+    }
+}
+
+@overflow(wrap)
+@export("expand")
+pub fn expand(src: [u8], mut dst: [u8], width: u32, pixel: u32) {
+    let w = width.to_u64()
+    let p = pixel.to_u64()
+    let sw = (w + p - 1) / p
+    for y in 0..(dst.len() / (4 * w)) {
+        for x in 0..w {
+            let offset = ((y / p) * sw + x / p) * 4
+            let i = (y * w + x) * 4
+            for c in 0..4 { dst[i + c] = src[offset + c] }
+        }
+    }
+}
+
+test "quantize and clip" {
+    assert byte(-1.0) == 0
+    assert byte(254.5) == 254
+    assert byte(257.0) == 255
+}

@@ -1,5 +1,7 @@
 # Zine Glitch
 
+> This experiment includes a [Blood/Wasm browser editor, build instructions and benchmark results](BLOOD.md).
+
 **English** · [Español](README.es.md)
 
 Turn photos into patterns of colored dots and waves. Try a sky, a foggy landscape, or a smooth gradient to see the bands clearly. Fine details turn into grain.

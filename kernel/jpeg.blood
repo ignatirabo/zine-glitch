@@ -1,0 +1,56 @@
+namespace kernel
+
+// Write 6 blocks per JPEG 4:2:0 MCU in scan order, coefficients in natural
+// order. Chroma was already repeated into 2x2 cells by chroma().
+@overflow(wrap)
+@export("coefficients")
+pub fn coefficients(src: [u8], mut dst: [i16], quant: [u8], width: u32, height: u32) {
+    let w = width.to_u64()
+    let h = height.to_u64()
+    let cols = (w + 15) / 16
+    let tmp: [i32; 64] = [0; 64]
+    // Q13 integer cosine basis, with Loeffler factorization rounding
+    // folded into the coefficients. Keep two extra bits after pass one.
+    let basis: [i32; 64] = [
+        8192, 8192, 8192, 8192, 8192, 8192, 8192, 8192,
+        11363, 9633, 6437, 2260, -2260, -6437, -9633, -11363,
+        10703, 4433, -4433, -10703, -10703, -4433, 4433, 10703,
+        9633, -2259, -11362, -6436, 6436, 11362, 2259, -9633,
+        8192, -8192, -8192, 8192, 8192, -8192, -8192, 8192,
+        6437, -11362, 2261, 9633, -9633, -2261, 11362, -6437,
+        4433, -10704, 10704, -4433, -4433, 10704, -10704, 4433,
+        2260, -6436, 9633, -11363, 11363, -9633, 6436, -2260
+    ]
+    for block in 0..(dst.len() / 64) {
+        let plane = block % 6
+        let channel = if plane < 4 { 0 } else { plane - 3 }
+        let step: u64 = if plane < 4 { 1 } else { 2 }
+        let left = block / 6 % cols * 16 + (if plane < 4 { plane % 2 * 8 } else { 0 })
+        let top = block / 6 / cols * 16 + (if plane < 4 { plane / 2 * 8 } else { 0 })
+        let q: u64 = if plane < 4 { 0 } else { 64 }
+        for y in 0..8 {
+            let row = std.num.min(top + y * step, h - 1) * w
+            for u in 0..8 {
+                let acc: i32 = 0
+                for x in 0..8 {
+                    let ix = std.num.min(left + x * step, w - 1)
+                    acc = acc + (src[(row + ix) * 3 + channel].to_i32() - 128) * basis[u*8+x]
+                }
+                tmp[y*8+u] = (acc + 1024) >> 11
+            }
+        }
+        for v in 0..8 {
+            for u in 0..8 {
+                let acc: i32 = 0
+                for y in 0..8 {
+                    acc = acc + tmp[y*8+u] * basis[v*8+y]
+                }
+                let k = v*8+u
+                let t = (acc + 16384) >> 15
+                let divisor = quant[q+k].to_i32() * 8
+                let bias = if t < 0 { -(divisor / 2) } else { divisor / 2 }
+                dst[block*64+k] = ((t + bias) / divisor).to_i16()
+            }
+        }
+    }
+}
