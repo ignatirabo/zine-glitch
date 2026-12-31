@@ -225,7 +225,7 @@ h2 { font-size: 26px; letter-spacing: -1px }
 .presets span { line-height: 34px }
 .presets [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--paper) }
 .presets [aria-pressed=true] span::before { content: "✓" / ""; margin-right: 6px }
-aside > label {
+.control {
   display: grid;
   grid-template-columns: auto auto;
   grid-template-rows: 36px 23px;
@@ -269,6 +269,10 @@ dialog::backdrop { background: #0009 }
   nav { gap: 18px; margin-right: 6px }
   .masthead { gap: 12px }
   #open { min-width: 180px; width: auto; height: 56px }
+}
+@media (min-width: 851px) {
+  aside { padding-bottom: 18px }
+  [data-theme=dark] h1 span { transform: translateY(-.05em) }
 }
 @media (max-width: 850px) {
   body { max-width: 520px; padding: 0 18px }

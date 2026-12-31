@@ -72,14 +72,14 @@ photo into a zine print.</p>
         <button data-period="5" aria-pressed="true"><canvas width="232" height="140"></canvas><span data-text="classic">Classic</span></button>
         <button data-period="12"><canvas width="232" height="140"></canvas><span data-text="wide">Wide</span></button>
       </div>
-      <label><span data-text="period">Period</span><output for="period">5</output>
-        <input id="period" type="range" min=".25" max="20" step=".25" value="5"></label>
-      <label><span data-text="pixel">Dot size</span><output for="pixel">Auto</output>
-        <input id="pixel" type="range" min="0" max="20" value="0"></label>
-      <label><span data-text="phase">Phase</span><output for="phase">0.00</output>
-        <input id="phase" type="range" min="-.5" max=".5" step=".01" value="0"></label>
-      <label><span data-text="color">Color separation</span><output for="color">1.0</output>
-        <input id="color" type="range" min="0" max="10" step=".1" value="1"></label>
+      <div class="control"><label for="period" data-text="period">Period</label><output for="period">5</output>
+        <input id="period" type="range" min=".25" max="20" step=".25" value="5"></div>
+      <div class="control"><label for="pixel" data-text="pixel">Dot size</label><output for="pixel">Auto</output>
+        <input id="pixel" type="range" min="0" max="20" value="0"></div>
+      <div class="control"><label for="phase" data-text="phase">Phase</label><output for="phase">0.00</output>
+        <input id="phase" type="range" min="-.5" max=".5" step=".01" value="0"></div>
+      <div class="control"><label for="color" data-text="color">Color separation</label><output for="color">1.0</output>
+        <input id="color" type="range" min="0" max="10" step=".1" value="1"></div>
       <div class="seed">
         <label for="seed" data-text="seed">Seed</label>
         <input type="number" inputmode="numeric" min="0" max="9007199254740991" required id="seed" value="42">

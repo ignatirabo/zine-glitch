@@ -1,4 +1,5 @@
 import type { Settings } from "./effect.js";
+import type { Job, PresetId, RenderId, Reply } from "./worker.js";
 import { text, type Message } from "./language.js";
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -6,7 +7,8 @@ const input = (id: string) => get<HTMLInputElement>(id);
 const workerURL = new URL("./worker.js", import.meta.url);
 const worker = new Worker(workerURL, {type: "module"});
 const samples = new Worker(workerURL, {type: "module"});
-const original = get<HTMLCanvasElement>("original"), result = get<HTMLCanvasElement>("result");
+let original = get<HTMLCanvasElement>("original");
+const result = get<HTMLCanvasElement>("result");
 const download = get<HTMLButtonElement>("download");
 const sliders = ["period", "pixel", "phase", "color"].map(input);
 const status = get("status"), seed = input("seed");
@@ -16,7 +18,10 @@ let filename = "", active = false, revision = 0, photo = 0;
 let request = 0, readyRevision = -1;
 let opening = false, workerFailed = false;
 let message: Message | null = null;
-let bloom = true;
+const bloom = { name: "Bloom", path: "./bloom-source.png", divider: "28" };
+const landscape = { name: "landscape.jpg", path: "./landscape.jpg", divider: "39" };
+let nextSample = landscape;
+const defaults = settings();
 const root = document.documentElement;
 
 function report(key: Message | null) {
@@ -44,8 +49,8 @@ function appearance(lang: string, dark: boolean) {
   label("expand", text(get("proof").classList.contains("expanded") ? "collapse" : "expand"));
   get<HTMLAnchorElement>("python").href = "https://github.com/ignatirabo/zine-glitch" +
     (lang === "en" ? "#quick-start" : "/blob/main/README.es.md#primeros-pasos");
-  label("sample", text("sample") + (bloom ? " landscape.jpg" : " Bloom"));
-  document.querySelector(".masthead p")!.textContent = text(bloom ? "intro" : "photoIntro");
+  label("sample", text("sample") + " " + nextSample.name);
+  document.querySelector(".masthead p")!.textContent = text(nextSample === landscape ? "intro" : "photoIntro");
   report(message);
   showValues();
 }
@@ -76,14 +81,14 @@ function thumbnails() {
   presets.forEach((button, index) => {
     const canvas = button.querySelector("canvas")!;
     canvas.getContext("2d")!.clearRect(0, 0, canvas.width, canvas.height);
-    const settings = {period: Number(button.dataset.period), seed: 42, pixel: null, phase: 0, color: 1};
-    samples.postMessage({id: [photo, index], width, height, settings, rgba});
+    const settings = {...defaults, period: Number(button.dataset.period)};
+    samples.postMessage({id: {photo, index}, width, height, settings, rgba} satisfies Job<PresetId>);
   });
 }
 
-samples.onmessage = ({data}) => {
-  if (data.id[0] !== photo || data.error) return;
-  const target = presets[data.id[1]].querySelector("canvas")!;
+samples.onmessage = ({data}: MessageEvent<Reply<PresetId>>) => {
+  if (data.id.photo !== photo || "error" in data) return;
+  const target = presets[data.id.index].querySelector("canvas")!;
   const source = document.createElement("canvas");
   source.width = data.width;
   source.height = data.height;
@@ -101,8 +106,8 @@ function render() {
   if (!image || opening || active || !seed.validity.valid || workerFailed) return;
   active = true;
   const rgba = image.data.slice().buffer;
-  worker.postMessage({id: [photo, revision], width: image.width, height: image.height,
-    settings: settings(), rgba}, [rgba]);
+  worker.postMessage({id: {photo, revision}, width: image.width, height: image.height,
+    settings: settings(), rgba} satisfies Job<RenderId>, [rgba]);
 }
 
 function showValues() {
@@ -131,19 +136,20 @@ function change() {
 
 // While dragging, keep one in-flight job and render the newest settings
 // next. Never enable a download of a stale preview.
-worker.onmessage = ({data}) => {
+worker.onmessage = ({data}: MessageEvent<Reply<RenderId>>) => {
   active = false;
-  if (data.id[0] === photo && !data.error) {
+  const failed = "error" in data;
+  if (data.id.photo === photo && !failed) {
     const pixels = new Uint8ClampedArray(data.rgba);
     result.getContext("2d")!.putImageData(new ImageData(pixels, data.width, data.height), 0, 0);
   }
-  if (data.id[1] !== revision || data.id[0] !== photo) {
+  if (data.id.revision !== revision || data.id.photo !== photo) {
     render();
     return;
   }
-  if (!data.error) readyRevision = revision;
-  if (!opening && message !== "readError") report(data.error ? "renderError" : null);
-  download.disabled = opening || !!data.error;
+  if (!failed) readyRevision = revision;
+  if (!opening && message !== "readError") report(failed ? "renderError" : null);
+  download.disabled = opening || failed;
 };
 worker.onerror = () => {
   workerFailed = true;
@@ -151,38 +157,41 @@ worker.onerror = () => {
   download.disabled = true;
 };
 
-async function load(file: File | "Bloom" | "landscape.jpg") {
+async function load(file: File | typeof bloom) {
   const token = ++request;
   opening = true;
   download.disabled = true;
   report("opening");
   try {
-    const name = typeof file === "string" ? file : file.name;
-    const blob = typeof file === "string"
-      ? await (await fetch(file === "Bloom" ? "./bloom-source.png" : "./landscape.jpg")).blob()
-      : file;
+    const {name} = file;
+    const blob = file instanceof File ? file : await (await fetch(file.path)).blob();
     const source = await createImageBitmap(blob, {imageOrientation: "from-image"});
     try {
       if (token !== request) return;
       const {width, height} = source;
+      // Decoding can succeed even when this browser cannot allocate the canvas.
+      // Keep the last photo and download intact until the replacement is readable.
+      const staged = original.cloneNode() as HTMLCanvasElement;
+      staged.width = width;
+      staged.height = height;
+      const ctx = staged.getContext("2d", {willReadFrequently: true})!;
+      ctx.drawImage(source, 0, 0);
+      const pixels = ctx.getImageData(0, 0, width, height);
+      original.replaceWith(staged);
+      original = staged;
+      result.width = width;
+      result.height = height;
       ++photo;
       opening = false;
-      image = null;
+      image = pixels;
       readyRevision = -1;
       get("stage").style.setProperty("--ratio", String(width / height));
-      for (const canvas of [original, result]) {
-        canvas.width = width;
-        canvas.height = height;
-      }
-      const ctx = original.getContext("2d", {willReadFrequently: true})!;
-      ctx.drawImage(source, 0, 0);
-      image = ctx.getImageData(0, 0, width, height);
       filename = name.replace(/\.[^.]+$/, "") + "_glitched.png";
       get("name").textContent = name;
       get("size").textContent = width + " × " + height + " px";
-      bloom = file === "Bloom";
+      nextSample = file === bloom ? landscape : bloom;
       setZoom(1);
-      input("compare").value = file === "landscape.jpg" ? "39" : "28";
+      input("compare").value = file instanceof File ? bloom.divider : file.divider;
       compare();
       appearance(root.lang, root.dataset.theme === "dark");
       change();
@@ -200,7 +209,7 @@ async function load(file: File | "Bloom" | "landscape.jpg") {
 }
 
 get("open").onclick = () => input("file").click();
-get("sample").onclick = () => void load(bloom ? "landscape.jpg" : "Bloom");
+get("sample").onclick = () => void load(nextSample);
 input("file").onchange = () => {
   const file = input("file").files?.[0];
   if (file) void load(file);
@@ -272,4 +281,4 @@ download.onclick = () => {
   }, "image/png");
 };
 appearance(navigator.language.startsWith("es") ? "es-AR" : "en", matchMedia("(prefers-color-scheme: dark)").matches);
-void load("Bloom");
+void load(bloom);

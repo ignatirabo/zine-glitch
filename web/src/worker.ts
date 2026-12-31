@@ -1,13 +1,21 @@
-import { composite, even, pixelPairs, resize, variation, type Settings } from "./effect.js";
+import { composite, roundTiesToEven, pixelPairs, resize, variation, type Settings } from "./effect.js";
 import { encode, reduce, ycbcr } from "./jpeg.js";
 
-interface Job {
-  id: unknown;
+export type RenderId = { photo: number; revision: number };
+export type PresetId = { photo: number; index: number };
+type JobId = RenderId | PresetId;
+
+export interface Job<Id extends JobId = JobId> {
+  id: Id;
   width: number;
   height: number;
   rgba: ArrayBuffer;
   settings: Settings;
 }
+
+export type Reply<Id extends JobId> = { id: Id } & (
+  { error: string } | { width: number; height: number; rgba: ArrayBuffer }
+);
 
 // One-entry cache for slider changes. Compare every input word, including
 // alpha, so replacing the photo at the same dimensions cannot reuse samples.
@@ -21,7 +29,6 @@ function same(a: Uint32Array, b: Uint32Array) {
 }
 
 async function processJob({width, height, rgba, settings}: Job) {
-  const start = performance.now();
   const {period, seed, pixel, phase, color} = settings;
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)
     || width < 1 || height < 1 || !(rgba instanceof ArrayBuffer)
@@ -31,7 +38,7 @@ async function processJob({width, height, rgba, settings}: Job) {
     || (pixel !== null && (!Number.isSafeInteger(pixel) || pixel < 1)))
     throw Error("Invalid settings");
   const side = Math.max(width, height);
-  const dot = Math.min(side, pixel ?? Math.max(1, even(side / 540)));
+  const dot = Math.min(side, pixel ?? Math.max(1, roundTiesToEven(side / 540)));
   const w = Math.ceil(width / dot), h = Math.ceil(height / dot), half = Math.ceil(w / 2);
   if (w > 65535 || h > 65535 || w * h > 16_000_000)
     throw Error("Pattern too large. Increase dot size or use Auto.");
@@ -43,11 +50,9 @@ async function processJob({width, height, rgba, settings}: Job) {
   const src = new Uint8Array(rgba);
   if (!last) composite(src);
   const samples = last?.samples ?? resize(src, width, height, half, h);
-  const sampled = performance.now();
   const noise = last?.seed === seed ? last.noise : variation(half, h, seed);
   if (input) last = {width, height, dot, seed, input, samples, noise};
   const pairs = pixelPairs(samples, noise, w, h, settings);
-  const paired = performance.now();
   const [y, cb, cr] = ycbcr(pairs);
   const bytes = encode(y, reduce(cb, w, h), reduce(cr, w, h), w, h);
   const jpeg = await createImageBitmap(new Blob([bytes], {type: "image/jpeg"}));
@@ -55,16 +60,12 @@ async function processJob({width, height, rgba, settings}: Job) {
   ctx.drawImage(jpeg, 0, 0);
   jpeg.close();
   const pattern = new Uint32Array(ctx.getImageData(0, 0, w, h).data.buffer);
-  const decoded = performance.now();
   const out = new Uint32Array(rgba);
   for (let j = 0; j < height; ++j) {
     const row = Math.floor(j / dot) * w;
     for (let i = 0; i < width; ++i) out[j * width + i] = pattern[row + Math.floor(i / dot)];
   }
-  return {width, height, rgba, timings: {
-    resize: sampled - start, pairs: paired - sampled, jpeg: decoded - paired,
-    upscale: performance.now() - decoded
-  }};
+  return {width, height, rgba};
 }
 
 self.onmessage = async ({data}: MessageEvent<Job>) => {

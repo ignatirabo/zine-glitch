@@ -1,4 +1,4 @@
-import { even } from "./effect.js";
+import { roundTiesToEven } from "./effect.js";
 
 // Pillow quantizes each term to signed fixed point separately.
 function terms(coef: number) {
@@ -56,7 +56,7 @@ export function reduce(channel: Uint8Array, w: number, h: number) {
         tmp[j * 16 + i] = dot(j * 16, block, i, 16);
       }
       for (let i = 0; i < 8 && x + i * 2 < w; ++i) {
-        out[(y / 2 + j) * cw + x / 2 + i] = even(dot(i * 16, tmp, j * 16, 1));
+        out[(y / 2 + j) * cw + x / 2 + i] = roundTiesToEven(dot(i * 16, tmp, j * 16, 1));
       }
     }
   }

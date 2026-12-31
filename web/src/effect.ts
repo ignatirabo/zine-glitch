@@ -10,7 +10,7 @@ export interface Settings {
 
 const f = Math.fround;
 const clip = (x: number) => Math.max(0, Math.min(1, x));
-export function even(x: number) {
+export function roundTiesToEven(x: number) {
   const r = Math.round(x);
   return r - ((r & 1) && r - x === 0.5 ? 1 : 0);
 }
@@ -136,8 +136,8 @@ export function pixelPairs(samples: Float32Array, field: Float32Array,
     const y = luma[i];
     const tone = f(clip((y - black) / range));
     const high = Math.min(255, f(20 + f(300 * f(tone ** f(0.78)))));
-    const low = even(Math.max(0, f(f(high * f(0.13)) - 5)));
-    const mid = even(f(75 + f(high * f(0.33))));
+    const low = roundTiesToEven(Math.max(0, f(f(high * f(0.13)) - 5)));
+    const mid = roundTiesToEven(f(75 + f(high * f(0.33))));
     const strength = f(clip(Math.min(y, f(255 - y)) / 15));
     const r = f(field[j] * strength), g = f(field[j + 1] * strength), b = f(field[j + 2] * strength);
     const ripple = f(f(f(r + g) + b) / 3);
@@ -148,7 +148,7 @@ export function pixelPairs(samples: Float32Array, field: Float32Array,
     const p = (Math.floor(i / w) * width + 2 * (i % w)) * 3;
     const count = width % 2 && (i % w === w - 1) ? 2 : 3;
     for (let c = 0; c < count; ++c) {
-      pairs[p + c * 2] = even(high);
+      pairs[p + c * 2] = roundTiesToEven(high);
       if (c === 1 && count === 2) break;
       const noise = c === 0 ? r : c === 1 ? g : b;
       const offset = f(f(f(0.2) * f(samples[j + c] - y)) + f(f(0.6) * f(noise - ripple)));
