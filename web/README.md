@@ -23,6 +23,27 @@ uv run --locked --with playwright python -m unittest -v web.test_editor
 
 The processing modules and [algorithm notices](NOTICES.txt) come from [the TypeScript study](https://github.com/ignatirabo/zine-glitch/tree/835ca1c/spike). The build includes the font licenses in the published notices. Bloom and the masthead texture come from [the design assets](../design-previews/patterns/). The landscape example is a JPEG of the study’s 3840 × 2400 fixture, enlarged from the original panel of [the comparison](../comparison.png). Its source is the Windows mountain lake wallpaper credited in the main README.
 
+## HEIC and HEIF imports for [#4](https://github.com/ignatirabo/zine-glitch/issues/4)
+
+The editor first tries native decoding for every file. If that fails and the file header identifies HEIF, a temporary worker loads [libheif-js](https://github.com/catdad-experiments/libheif-js) from the project directory. It decodes the primary still with its HEIF transforms and transfers the RGBA pixels to the editor. Switching files terminates a pending decode. The first fallback load needs access to the site. No photo bytes leave the browser.
+
+The split JS and WebAssembly files total 1,548,193 bytes (about 512 KiB gzipped), compared with 2,035,181 bytes for the embedded module. The build copies both unchanged and publishes the LGPL and GPL texts with [notices and source links](NOTICES.txt). When updating the dependency, check the matching Emscripten build and codec versions and update the notices.
+
+The fallback accepts up to 64 MiB of input and 25 million pixels, covering 24 MP captures. A single 25 MP RGBA buffer takes 100 MB. The decoder also needs its own heap, and the previous edit stays available during import. The existing 16-million-cell pattern limit applies to every format. Increase the dot size or use Auto if the pattern is too large.
+
+The browser tests use two synthetic HEVC files made with Pillow HEIF. `rotated.heic` contains a green 64 × 64 still followed by the primary red and blue 160 × 96 still with a clockwise quarter turn. `oversized.heif` is a solid 5200 × 4900 image. Neither file is published by the build.
+
+### Camera checks on 2026-12-31
+
+Chrome 159.0.8154.113 on Windows with Playwright Pixel 7 emulation, served from loopback at `/zine-glitch/`. One run per photo, iPhone first. Times include browser automation. Ready means the edited preview enabled download. Slider time runs from releasing Period after a drag to the final preview. Export runs from tapping Download PNG to a saved file.
+
+| Source | Oriented preview and saved PNG | Ready | Slider | Export |
+| --- | --- | ---: | ---: | ---: |
+| [iPhone 13 Pro Max](https://github.com/ianare/exif-samples/blob/5332a9cf0220e9c6c93f88a187daa90808051e10/heic/mobile/iphone_13_pro_max.HEIC) | 3024 × 4032 | 1.37 s | 1.36 s | 0.71 s |
+| [Samsung SM-S906U Motion Photo](https://github.com/immich-app/test-assets/blob/ee92ed3e9e209a07a8a6ed5e7f78e58f73f04034/formats/motionphoto/samsung-one-ui-6.heic) opened as `.heif` | 3000 × 4000 | 1.74 s | 0.31 s | 0.65 s |
+
+Both previews updated and saved without a reload or memory warning. Chrome's summed process working sets rose from about 655 MiB with Bloom to 1,187 MiB after the first export and 1,547 MiB after the second. This includes browser overhead and shared memory and cannot predict Android memory use. **Physical Chrome on Android, preferably a Galaxy S25, remains pending.** Repeat the measurements below on hardware.
+
 ## Device checks for [#3](https://github.com/ignatirabo/zine-glitch/issues/3)
 
 Chrome on Windows, desktop and emulated Pixel 7, 2026-12-31. Both opened a local photo offline, updated the preview after preset and slider changes, retained the photo and settings across language and theme changes, and completed a PNG download. The browser checks also exercise the comparison divider and the 3840 × 2400 landscape sample.

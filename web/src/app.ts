@@ -1,6 +1,7 @@
-import type { Settings } from "./effect.js";
+import { patternSize, PatternTooLarge, type Settings } from "./effect.js";
 import type { Job, PresetId, RenderId, Reply } from "./worker.js";
 import { text, type Message } from "./language.js";
+import { decode, PhotoTooLarge } from "./photo.js";
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = (id: string) => get<HTMLInputElement>(id);
@@ -15,7 +16,7 @@ const status = get("status"), seed = input("seed");
 const presets = document.querySelectorAll<HTMLButtonElement>("[data-period]");
 let image: ImageData | null = null;
 let filename = "", active = false, revision = 0, photo = 0;
-let request = 0, readyRevision = -1;
+let request = new AbortController(), readyRevision = -1;
 let opening = false, workerFailed = false;
 let message: Message | null = null;
 const bloom = { name: "Bloom", path: "./bloom-source.png", divider: "28" };
@@ -148,7 +149,7 @@ worker.onmessage = ({data}: MessageEvent<Reply<RenderId>>) => {
     return;
   }
   if (!failed) readyRevision = revision;
-  if (!opening && message !== "readError") report(failed ? "renderError" : null);
+  if (message === "processing") report(failed ? "renderError" : null);
   download.disabled = opening || failed;
 };
 worker.onerror = () => {
@@ -158,25 +159,35 @@ worker.onerror = () => {
 };
 
 async function load(file: File | typeof bloom) {
-  const token = ++request;
+  request.abort();
+  request = new AbortController();
+  const {signal} = request;
   opening = true;
   download.disabled = true;
   report("opening");
   try {
     const {name} = file;
-    const blob = file instanceof File ? file : await (await fetch(file.path)).blob();
-    const source = await createImageBitmap(blob, {imageOrientation: "from-image"});
+    const blob = file instanceof File ? file : await (await fetch(file.path, {signal})).blob();
+    const source = await decode(blob, signal);
     try {
-      if (token !== request) return;
+      if (signal.aborted) return;
       const {width, height} = source;
+      patternSize(width, height, settings().pixel);
       // Decoding can succeed even when this browser cannot allocate the canvas.
       // Keep the last photo and download intact until the replacement is readable.
       const staged = original.cloneNode() as HTMLCanvasElement;
       staged.width = width;
       staged.height = height;
       const ctx = staged.getContext("2d", {willReadFrequently: true})!;
-      ctx.drawImage(source, 0, 0);
-      const pixels = ctx.getImageData(0, 0, width, height);
+      let pixels: ImageData;
+      if (source instanceof ImageData) {
+        ctx.putImageData(source, 0, 0);
+        if (ctx.isContextLost()) throw Error("Canvas unavailable");
+        pixels = source;
+      } else {
+        ctx.drawImage(source, 0, 0);
+        pixels = ctx.getImageData(0, 0, width, height);
+      }
       original.replaceWith(staged);
       original = staged;
       result.width = width;
@@ -197,12 +208,14 @@ async function load(file: File | typeof bloom) {
       change();
       thumbnails();
     } finally {
-      source.close();
+      if (source instanceof ImageBitmap) source.close();
     }
-  } catch {
-    if (token !== request) return;
+  } catch (error) {
+    if (signal.aborted) return;
     opening = false;
-    report("readError");
+    if (error instanceof PhotoTooLarge) report("tooLarge");
+    else if (error instanceof PatternTooLarge) report("renderError");
+    else report("readError");
     download.disabled = readyRevision !== revision;
     if (download.disabled) render();
   }

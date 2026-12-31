@@ -15,6 +15,17 @@ export function roundTiesToEven(x: number) {
   return r - ((r & 1) && r - x === 0.5 ? 1 : 0);
 }
 
+export class PatternTooLarge extends Error {}
+
+export function patternSize(width: number, height: number, pixel: number | null) {
+  const side = Math.max(width, height);
+  const dot = Math.min(side, pixel ?? Math.max(1, roundTiesToEven(side / 540)));
+  const w = Math.ceil(width / dot), h = Math.ceil(height / dot);
+  if (w > 65535 || h > 65535 || w * h > 16_000_000)
+    throw new PatternTooLarge("Pattern too large. Increase dot size or use Auto.");
+  return {dot, w, h};
+}
+
 function cubic(x: number) {
   return x < 1 ? (1.5 * x - 2.5) * x * x + 1 :
     x < 2 ? ((x - 5) * x + 8) * x * -0.5 + 2 : 0;

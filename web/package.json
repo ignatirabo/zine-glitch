@@ -12,5 +12,8 @@
     "@fontsource/anton": "6.0.2",
     "@fontsource/ibm-plex-mono": "6.0.2",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "libheif-js": "1.23.7"
   }
 }

@@ -1,3 +1,15 @@
+Optional HEIC/HEIF decoder (GNU LGPL v3, license texts included in the build)
+libheif-js 1.23.7 by Kiril Vatev
+https://github.com/catdad-experiments/libheif-js/tree/58e826020e6d52021d9351427a4c037cbc554212
+Build scripts and source revisions:
+https://github.com/catdad-experiments/libheif-emscripten/tree/v1.23.7
+libheif 1.23.7, Copyright (c) 2017-2025 Dirk Farin and contributors
+https://github.com/strukturag/libheif/tree/12a259a5882dd99d45ec5fc77e296a3b620d1e2e
+libde265 1.0.15, Copyright (c) 2013-2014 struktur AG, Dirk Farin and contributors
+https://github.com/strukturag/libde265/releases/download/v1.0.15/libde265-1.0.15.tar.gz
+The unmodified libheif.js and libheif.wasm files can be replaced together
+with a compatible build in the same directory as heif-worker.js.
+
 Algorithm references for random.ts / random.js
 NumPy SeedSequence and the float32 Ziggurat sampler
 https://github.com/numpy/numpy/tree/v2.6.0/numpy/random

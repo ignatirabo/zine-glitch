@@ -7,6 +7,11 @@ for (const name of ["bloom-source", "bloom-5", "signal"]) {
 }
 
 let notices = readFileSync("NOTICES.txt", "utf8");
+const decoder = "node_modules/libheif-js/libheif-wasm";
+for (const asset of ["libheif.js", "libheif.wasm"]) {
+  copyFileSync(`${decoder}/${asset}`, `${output}/${asset}`);
+}
+notices += `\n\n${readFileSync(`${decoder}/LICENSE`, "utf8")}`;
 for (const [pkg, font] of [
   ["@fontsource/anton", "anton-latin-400-normal"],
   ["@fontsource/ibm-plex-mono", "ibm-plex-mono-latin-600-normal"],

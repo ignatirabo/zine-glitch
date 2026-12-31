@@ -1,4 +1,4 @@
-import { composite, roundTiesToEven, pixelPairs, resize, variation, type Settings } from "./effect.js";
+import { composite, patternSize, pixelPairs, resize, variation, type Settings } from "./effect.js";
 import { encode, reduce, ycbcr } from "./jpeg.js";
 
 export type RenderId = { photo: number; revision: number };
@@ -37,11 +37,8 @@ async function processJob({width, height, rgba, settings}: Job) {
     || !Number.isFinite(phase) || !Number.isSafeInteger(seed) || seed < 0
     || (pixel !== null && (!Number.isSafeInteger(pixel) || pixel < 1)))
     throw Error("Invalid settings");
-  const side = Math.max(width, height);
-  const dot = Math.min(side, pixel ?? Math.max(1, roundTiesToEven(side / 540)));
-  const w = Math.ceil(width / dot), h = Math.ceil(height / dot), half = Math.ceil(w / 2);
-  if (w > 65535 || h > 65535 || w * h > 16_000_000)
-    throw Error("Pattern too large. Increase dot size or use Auto.");
+  const {dot, w, h} = patternSize(width, height, pixel);
+  const half = Math.ceil(w / 2);
   const pixels = new Uint32Array(rgba);
   if (last && (last.width !== width || last.height !== height
     || last.dot !== dot || !same(last.input, pixels))) last = undefined;
