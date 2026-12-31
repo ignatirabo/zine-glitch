@@ -1,0 +1,275 @@
+import type { Settings } from "./effect.js";
+import { text, type Message } from "./language.js";
+
+const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const input = (id: string) => get<HTMLInputElement>(id);
+const workerURL = new URL("./worker.js", import.meta.url);
+const worker = new Worker(workerURL, {type: "module"});
+const samples = new Worker(workerURL, {type: "module"});
+const original = get<HTMLCanvasElement>("original"), result = get<HTMLCanvasElement>("result");
+const download = get<HTMLButtonElement>("download");
+const sliders = ["period", "pixel", "phase", "color"].map(input);
+const status = get("status"), seed = input("seed");
+const presets = document.querySelectorAll<HTMLButtonElement>("[data-period]");
+let image: ImageData | null = null;
+let filename = "", active = false, revision = 0, photo = 0;
+let request = 0, readyRevision = -1;
+let opening = false, workerFailed = false;
+let message: Message | null = null;
+let bloom = true;
+const root = document.documentElement;
+
+function report(key: Message | null) {
+  message = key;
+  status.textContent = key ? text(key) : "";
+}
+
+function label(id: string, title: string) {
+  get(id).setAttribute("aria-label", title);
+  get(id).title = title;
+}
+
+function appearance(lang: string, dark: boolean) {
+  root.lang = lang;
+  root.dataset.theme = dark ? "dark" : "light";
+  get("en").setAttribute("aria-pressed", String(lang === "en"));
+  get("es").setAttribute("aria-pressed", String(lang === "es-AR"));
+  for (const element of document.querySelectorAll<HTMLElement>("[data-text]")) {
+    element.textContent = text(element.dataset.text as Message);
+  }
+  for (const id of ["compare", "plus", "minus", "menu", "close", "shuffle"] as const) {
+    label(id, text(id));
+  }
+  label("theme", text(dark ? "light" : "dark"));
+  label("expand", text(get("proof").classList.contains("expanded") ? "collapse" : "expand"));
+  get<HTMLAnchorElement>("python").href = "https://github.com/ignatirabo/zine-glitch" +
+    (lang === "en" ? "#quick-start" : "/blob/main/README.es.md#primeros-pasos");
+  label("sample", text("sample") + (bloom ? " landscape.jpg" : " Bloom"));
+  document.querySelector(".masthead p")!.textContent = text(bloom ? "intro" : "photoIntro");
+  report(message);
+  showValues();
+}
+
+get("en").onclick = () => appearance("en", root.dataset.theme === "dark");
+get("es").onclick = () => appearance("es-AR", root.dataset.theme === "dark");
+get("theme").onclick = () => appearance(root.lang, root.dataset.theme !== "dark");
+
+const menu = get("menu");
+const help = document.querySelector("dialog")!;
+menu.onclick = () => menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target as Node)) menu.setAttribute("aria-expanded", "false");
+});
+get("help").onclick = () => help.showModal();
+get("close").onclick = () => help.close();
+
+// Only run the three preset examples on a new photo. Bound the cost
+// independently of the original resolution and the user's dot size.
+function thumbnails() {
+  const preview = document.createElement("canvas");
+  const scale = Math.min(1, 480 / Math.max(original.width, original.height));
+  const width = preview.width = Math.max(1, Math.round(original.width * scale));
+  const height = preview.height = Math.max(1, Math.round(original.height * scale));
+  const ctx = preview.getContext("2d")!;
+  ctx.drawImage(original, 0, 0, width, height);
+  const rgba = ctx.getImageData(0, 0, width, height).data.buffer;
+  presets.forEach((button, index) => {
+    const canvas = button.querySelector("canvas")!;
+    canvas.getContext("2d")!.clearRect(0, 0, canvas.width, canvas.height);
+    const settings = {period: Number(button.dataset.period), seed: 42, pixel: null, phase: 0, color: 1};
+    samples.postMessage({id: [photo, index], width, height, settings, rgba});
+  });
+}
+
+samples.onmessage = ({data}) => {
+  if (data.id[0] !== photo || data.error) return;
+  const target = presets[data.id[1]].querySelector("canvas")!;
+  const source = document.createElement("canvas");
+  source.width = data.width;
+  source.height = data.height;
+  source.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(data.rgba), data.width), 0, 0);
+  target.getContext("2d")!.drawImage(source, 0, 0, target.width, target.height);
+};
+
+function settings(): Settings {
+  return {period: input("period").valueAsNumber, seed: seed.valueAsNumber,
+    phase: input("phase").valueAsNumber, pixel: input("pixel").valueAsNumber || null,
+    color: input("color").valueAsNumber};
+}
+
+function render() {
+  if (!image || opening || active || !seed.validity.valid || workerFailed) return;
+  active = true;
+  const rgba = image.data.slice().buffer;
+  worker.postMessage({id: [photo, revision], width: image.width, height: image.height,
+    settings: settings(), rgba}, [rgba]);
+}
+
+function showValues() {
+  for (const slider of sliders) {
+    const percent = (slider.valueAsNumber - Number(slider.min)) / (Number(slider.max) - Number(slider.min));
+    slider.style.setProperty("--fill", percent * 100 + "%");
+    const out = slider.parentElement!.querySelector("output")!;
+    out.value = slider.value || "0";
+    if (slider.id === "pixel" && slider.value === "0") out.value = "Auto";
+    if (slider.id === "phase") out.value = slider.valueAsNumber.toFixed(2);
+    if (slider.id === "color") out.value = slider.valueAsNumber.toFixed(1);
+    if (root.lang === "es-AR") out.value = out.value.replace(".", ",");
+    slider.setAttribute("aria-valuetext", out.value);
+  }
+  presets.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.period === input("period").value)));
+}
+
+function change() {
+  showValues();
+  ++revision;
+  download.disabled = true;
+  if (!image || opening) return;
+  report(workerFailed ? "workerError" : seed.validity.valid ? "processing" : "invalid");
+  render();
+}
+
+// While dragging, keep one in-flight job and render the newest settings
+// next. Never enable a download of a stale preview.
+worker.onmessage = ({data}) => {
+  active = false;
+  if (data.id[0] === photo && !data.error) {
+    const pixels = new Uint8ClampedArray(data.rgba);
+    result.getContext("2d")!.putImageData(new ImageData(pixels, data.width, data.height), 0, 0);
+  }
+  if (data.id[1] !== revision || data.id[0] !== photo) {
+    render();
+    return;
+  }
+  if (!data.error) readyRevision = revision;
+  if (!opening && message !== "readError") report(data.error ? "renderError" : null);
+  download.disabled = opening || !!data.error;
+};
+worker.onerror = () => {
+  workerFailed = true;
+  report("workerError");
+  download.disabled = true;
+};
+
+async function load(file: File | "Bloom" | "landscape.jpg") {
+  const token = ++request;
+  opening = true;
+  download.disabled = true;
+  report("opening");
+  try {
+    const name = typeof file === "string" ? file : file.name;
+    const blob = typeof file === "string"
+      ? await (await fetch(file === "Bloom" ? "./bloom-source.png" : "./landscape.jpg")).blob()
+      : file;
+    const source = await createImageBitmap(blob, {imageOrientation: "from-image"});
+    try {
+      if (token !== request) return;
+      const {width, height} = source;
+      ++photo;
+      opening = false;
+      image = null;
+      readyRevision = -1;
+      get("stage").style.setProperty("--ratio", String(width / height));
+      for (const canvas of [original, result]) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const ctx = original.getContext("2d", {willReadFrequently: true})!;
+      ctx.drawImage(source, 0, 0);
+      image = ctx.getImageData(0, 0, width, height);
+      filename = name.replace(/\.[^.]+$/, "") + "_glitched.png";
+      get("name").textContent = name;
+      get("size").textContent = width + " × " + height + " px";
+      bloom = file === "Bloom";
+      setZoom(1);
+      input("compare").value = file === "landscape.jpg" ? "39" : "28";
+      compare();
+      appearance(root.lang, root.dataset.theme === "dark");
+      change();
+      thumbnails();
+    } finally {
+      source.close();
+    }
+  } catch {
+    if (token !== request) return;
+    opening = false;
+    report("readError");
+    download.disabled = readyRevision !== revision;
+    if (download.disabled) render();
+  }
+}
+
+get("open").onclick = () => input("file").click();
+get("sample").onclick = () => void load(bloom ? "landscape.jpg" : "Bloom");
+input("file").onchange = () => {
+  const file = input("file").files?.[0];
+  if (file) void load(file);
+  input("file").value = "";
+};
+function compare() {
+  const percent = input("compare").valueAsNumber;
+  get("stage").style.setProperty("--cut", percent + "%");
+  document.querySelector<HTMLElement>(".before")!.hidden = percent < 22;
+  document.querySelector<HTMLElement>(".after")!.hidden = percent > 78;
+}
+input("compare").oninput = compare;
+
+let zoom = 1;
+function setZoom(value: number) {
+  zoom = value;
+  get("image").style.setProperty("--zoom", String(zoom));
+  get<HTMLButtonElement>("plus").disabled = zoom >= 4;
+  get<HTMLButtonElement>("minus").disabled = zoom <= .5;
+}
+get("plus").onclick = () => setZoom(zoom * 2);
+get("minus").onclick = () => setZoom(zoom / 2);
+get("fit").onclick = () => setZoom(1);
+
+function expand() {
+  const expanded = get("proof").classList.toggle("expanded");
+  for (const other of document.querySelectorAll<HTMLElement>("header, .masthead, aside, footer"))
+    other.inert = expanded;
+  label("expand", text(expanded ? "collapse" : "expand"));
+  get("expand").querySelector("use")!.setAttribute("href", expanded ? "icons.svg#close" : "icons.svg#expand");
+}
+get("expand").onclick = expand;
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && get("proof").classList.contains("expanded")) expand();
+  if (event.key === "Escape") menu.setAttribute("aria-expanded", "false");
+});
+for (const field of [...sliders, seed]) field.oninput = change;
+presets.forEach(b => b.onclick = () => {
+  input("period").value = b.dataset.period!;
+  change();
+});
+get("reset").onclick = () => {
+  for (const field of [...sliders, seed]) field.value = field.defaultValue;
+  change();
+};
+get("shuffle").onclick = () => {
+  const previous = seed.value;
+  do {
+    seed.value = String(Math.floor(Math.random() * 1_000_000));
+  } while (seed.value === previous);
+  change();
+};
+download.onclick = () => {
+  const name = filename;
+  const current = revision;
+  report("exporting");
+  download.disabled = true;
+  result.toBlob(blob => {
+    if (current === revision && !opening) {
+      download.disabled = false;
+      report(blob ? null : "exportError");
+    }
+    if (!blob) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  }, "image/png");
+};
+appearance(navigator.language.startsWith("es") ? "es-AR" : "en", matchMedia("(prefers-color-scheme: dark)").matches);
+void load("Bloom");

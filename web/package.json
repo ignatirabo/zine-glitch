@@ -1,0 +1,16 @@
+{
+  "name": "zine-glitch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc && node build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "6.0.2",
+    "@fontsource/anton": "6.0.2",
+    "@fontsource/ibm-plex-mono": "6.0.2",
+    "typescript": "5.9.3"
+  }
+}

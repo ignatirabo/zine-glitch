@@ -4,6 +4,8 @@
 
 Convertí tus fotos en tramas de puntos y ondas de color. Probá con un cielo, un paisaje con niebla o un fondo con degradado para ver las ondas con claridad. Los detalles finos se transforman en grano.
 
+[Abrí el editor web](https://ignatirabo.github.io/zine-glitch/) desde el celu o la compu. Elegí una imagen y una trama. Arrastrá la línea para comparar y tocá **Descargar PNG** para guardar el resultado en tamaño original. La foto se queda en tu dispositivo. Para ejecutar el editor en tu compu, consultá la [guía de desarrollo web](web/README.md).
+
 ![Un lago entre montañas antes de aplicar el efecto y con tres variantes de la trama. Se ven la predeterminada, la fina con período 3 y la ancha con período 12.](comparacion.png)
 
 [Ver el resultado en resolución original](landscape.png)

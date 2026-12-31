@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Zine Glitch</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./screen.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="swatch"></div>
+    <span data-text="brand">PHOTO PROCESSOR</span>
+    <span class="version">v0.1.0</span>
+    <nav id="links">
+      <button id="help" data-text="help">How it works</button>
+      <a href="https://github.com/ignatirabo/zine-glitch">GitHub <svg><use href="icons.svg#external"/></svg></a>
+    </nav>
+    <button class="box" id="theme" aria-label="Switch to dark theme">
+      <svg class="moon"><use href="icons.svg#moon"/></svg>
+      <svg class="sun"><use href="icons.svg#sun"/></svg>
+    </button>
+    <div class="languages">
+      <button id="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+      <button id="es" lang="es-AR" aria-label="Español" aria-pressed="false">ES</button>
+    </div>
+    <button id="menu" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg><use href="icons.svg#menu"/></svg></button>
+  </header>
+  <div class="masthead">
+    <h1><span>ZINE GLITCH</span></h1>
+    <p data-text="intro">Try a pattern or turn your
+photo into a zine print.</p>
+    <button id="open" class="action"><span data-text="open">Open image</span><svg><use href="icons.svg#upload"/></svg></button>
+    <input hidden type="file" id="file" accept="image/*">
+  </div>
+  <main>
+    <section id="proof">
+      <div id="stage">
+        <div id="image">
+          <canvas id="result" width="924" height="574" aria-label="Glitch"></canvas>
+          <canvas id="original" width="924" height="574" aria-label="Original"></canvas>
+        </div>
+        <span class="before">ORIGINAL</span>
+        <span class="after">GLITCH</span>
+        <div id="split"><svg><use href="icons.svg#compare"/></svg></div>
+        <input type="range" min="0" max="100" value="28" id="compare" aria-label="Reveal original">
+      </div>
+      <div class="bar">
+        <button id="sample">
+          <svg><use href="icons.svg#layers"/></svg>
+          <span id="name">Bloom</span> / <span id="size">924 × 574 px</span>
+          <svg><use href="icons.svg#down"/></svg>
+        </button>
+        <div class="zoom">
+          <button id="minus" aria-label="Zoom out">−</button>
+          <button id="fit" data-text="fit">Fit</button>
+          <button id="plus" aria-label="Zoom in">+</button>
+        </div>
+        <button id="expand" aria-label="Expand preview"><svg><use href="icons.svg#expand"/></svg></button>
+      </div>
+      <div id="status" role="status"></div>
+    </section>
+    <aside>
+      <div class="heading">
+        <h2 data-text="pattern">Pattern</h2>
+        <button id="reset"><svg><use href="icons.svg#reset"/></svg><span data-text="reset">Reset</span></button>
+      </div>
+      <div class="presets">
+        <button data-period="3"><canvas width="232" height="140"></canvas><span data-text="fine">Fine</span></button>
+        <button data-period="5" aria-pressed="true"><canvas width="232" height="140"></canvas><span data-text="classic">Classic</span></button>
+        <button data-period="12"><canvas width="232" height="140"></canvas><span data-text="wide">Wide</span></button>
+      </div>
+      <label><span data-text="period">Period</span><output for="period">5</output>
+        <input id="period" type="range" min=".25" max="20" step=".25" value="5"></label>
+      <label><span data-text="pixel">Dot size</span><output for="pixel">Auto</output>
+        <input id="pixel" type="range" min="0" max="20" value="0"></label>
+      <label><span data-text="phase">Phase</span><output for="phase">0.00</output>
+        <input id="phase" type="range" min="-.5" max=".5" step=".01" value="0"></label>
+      <label><span data-text="color">Color separation</span><output for="color">1.0</output>
+        <input id="color" type="range" min="0" max="10" step=".1" value="1"></label>
+      <div class="seed">
+        <label for="seed" data-text="seed">Seed</label>
+        <input type="number" inputmode="numeric" min="0" max="9007199254740991" required id="seed" value="42">
+        <button class="box" id="shuffle" aria-label="Random seed"><svg><use href="icons.svg#shuffle"/></svg></button>
+      </div>
+      <button id="download" class="action" disabled><span data-text="download">Download PNG</span><svg><use href="icons.svg#download"/></svg></button>
+    </aside>
+  </main>
+  <footer>
+    <span><svg><use href="icons.svg#lock"/></svg><span data-text="privacy">Your photos stay on this device.</span></span>
+    <a id="python" href="https://github.com/ignatirabo/zine-glitch#quick-start"><span data-text="python">Run with Python</span><svg><use href="icons.svg#external"/></svg></a>
+  </footer>
+  <dialog aria-labelledby="instructions">
+    <div class="heading">
+      <h2 id="instructions" data-text="help">How it works</h2>
+      <button id="close" aria-label="Close"><svg><use href="icons.svg#close"/></svg></button>
+    </div>
+    <p data-text="instructions"></p>
+    <p data-text="adjust"></p>
+    <p data-text="save"></p>
+  </dialog>
+</body>
+</html>

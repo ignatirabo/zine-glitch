@@ -4,6 +4,8 @@
 
 Turn photos into patterns of colored dots and waves. Try a sky, a foggy landscape, or a smooth gradient to see the bands clearly. Fine details turn into grain.
 
+[Open the web editor](https://ignatirabo.github.io/zine-glitch/) on a phone or computer. Open an image, choose a pattern and drag the divider to compare. Download PNG saves the full-size result. Your photo stays on your device. See the [web development guide](web/README.md) to run it locally.
+
 ![A mountain lake before processing and with three settings, showing the default pattern, fine grain at period 3, and wide bands at period 12.](comparison.png)
 
 [View the full-resolution result](landscape.png)
