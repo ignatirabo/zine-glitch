@@ -1,7 +1,7 @@
 [project]
 name = "zine-glitch"
 version = "0.1.0"
-description = "Recrea el tramado y las ondas de color del zine en fotografías."
+description = "Apply zine-style dithering and waves of color to photos."
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",

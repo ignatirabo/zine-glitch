@@ -1,41 +1,65 @@
-# Zine glitch
+# Zine Glitch
 
-Hacé doble clic en **Glitch.bat** y elegí una o varias imágenes. También podés arrastrarlas encima del archivo. El lanzador usa `uv` para preparar el entorno automáticamente.
+**English** · [Español](README.es.md)
 
-El programa guarda un PNG junto a cada foto. Por ejemplo, de `viaje.jpg` sale `viaje_glitched.png`. Si ya existe, suma un número. Conserva las dimensiones de la imagen orientada y pone fondo blanco donde había transparencia. En archivos animados procesa el primer cuadro.
+Turn photos into patterns of colored dots and waves. Try a sky, a foggy landscape, or a smooth gradient to see the bands clearly. Fine details turn into grain.
 
-## Probar variantes
+![A mountain lake before processing and with three settings, showing the default pattern, fine grain at period 3, and wide bands at period 12.](comparison.png)
 
-Abrí PowerShell en esta carpeta y cambiá la ruta de la foto. Las tres variantes están en [la comparación](comparacion.png).
+[View the full-resolution result](landscape.png)
 
-```powershell
-.\Glitch.bat "C:\Fotos\viaje.jpg"
-.\Glitch.bat "C:\Fotos\viaje.jpg" --periodo 3 -o fino.png
-.\Glitch.bat "C:\Fotos\viaje.jpg" --periodo 12 -o ancho.png
+## Quick start
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and download or clone this repository. If you downloaded a ZIP file, extract it first.
+
+**On Windows**, double-click `Glitch.bat` and select one or more photos. You can also drag photos onto the launcher.
+
+**From a terminal**, open the project folder and run the following command to open the file picker.
+
+```sh
+uv run --locked zine_glitch.py
 ```
 
-| Opción | Efecto |
+The first run sets up Python 3.14 in `.venv` and installs the versions of NumPy and Pillow pinned in `uv.lock`. This may require an internet connection. The file picker uses Tkinter. You can also pass file paths directly.
+
+Zine Glitch processes everything locally. It saves `trip.jpg` as `trip_glitched.png` in the same folder. If that name is taken, it adds a number, starting with `trip_glitched_2.png`. The original stays intact.
+
+The output keeps the dimensions of the photo after applying its orientation metadata. Transparent areas appear white. For animated images, the program uses the first frame.
+
+## Try different settings
+
+Run these commands in PowerShell from the project folder. Replace the example path with your own photo to try the three settings shown above.
+
+```powershell
+.\Glitch.bat "C:\Photos\trip.jpg"
+.\Glitch.bat "C:\Photos\trip.jpg" --period 3 -o fine.png
+.\Glitch.bat "C:\Photos\trip.jpg" --period 12 -o wide.png
+```
+
+You can use the same options with `uv` on any platform.
+
+```sh
+uv run --locked zine_glitch.py "photo.jpg" --period 12 -o wide.png
+uv run --locked zine_glitch.py "photo.jpg" "trip.jpg" --seed 7
+```
+
+| Option | Effect |
 | --- | --- |
-| `--periodo 5` | Controla cuántos tonos recorre cada ciclo. Bajalo para obtener grano fino o subilo para ensanchar las ondas. |
-| `--pixel 2` | Fija el tamaño de cada punto en píxeles. Por defecto se ajusta al tamaño de la foto para imitar la escala del zine. |
-| `--semilla 42` | Cambiá el número para obtener otra variante reproducible. |
-| `--fase 0.25` | Desplaza el ciclo un cuarto de vuelta. |
-| `--color 1` | Controla el desfase entre canales. Probá 0 para una trama casi gris o 2 para separar más los canales. |
-| `-o nombre.png` | Elige el destino para una sola imagen. Si existe, el programa avisa y lo deja intacto. |
+| `--period 5` | Sets how many tonal levels each cycle spans. Lower values give finer grain, higher values give wider waves. The default is 5. |
+| `--pixel 2` | Sets the size of each dot in pixels. By default, the size scales with the photo to match the zine. |
+| `--seed 42` | Changes the pattern. Use the same seed and settings to reproduce it. The default is 42. |
+| `--phase 0.25` | Shifts the pattern by a quarter cycle. The default is 0. |
+| `--color 1` | Controls the offset between color channels. Try 0 for a nearly gray pattern or 2 for more separation. The default is 1. |
+| `-o output.png` or `--output output.png` | Sets the output path for a single photo. If the file exists, the program reports an error and leaves it untouched. |
 
-## Cómo funciona
+## How it works
 
-El efecto se estimó a partir de los JPEG del PDF. El script traduce los tonos de la foto en pares de píxeles con canales intercalados. En las zonas lisas aparecen curvas de nivel y en las texturas se forma grano. Para recrear las oscilaciones de color de la referencia, reduce las frecuencias de color en bloques de 16 × 16 antes de simular la compresión JPEG. Guarda el resultado en PNG para evitar otra compresión con pérdida.
+Zine Glitch approximates the print pattern found in JPEG images embedded in a zine PDF. It maps the tones of a photo to pairs of pixels with interleaved color channels. Smooth areas form contour lines, while textured areas become grainy. Pure black and white show very little variation.
 
-Es una aproximación. Las ondas dependen de los tonos de cada foto y se ven mejor en cielos, niebla o fondos con degradados. En blanco o negro puro casi no hay variación. El programa funciona sin el PDF y procesa todo localmente. El paisaje de ejemplo es el fondo de Windows `ThemeC/img29.jpg`.
+To reproduce the color waves, the script reduces the high-frequency color detail in 16 × 16 blocks before simulating JPEG compression. It saves the result as a PNG to avoid another round of lossy compression. You don't need the original PDF.
 
-## Usar uv desde la terminal
+The sample landscape comes from the Windows wallpaper `ThemeC/img29.jpg`.
 
-Con `uv` instalado, abrí la terminal en la carpeta del proyecto. La primera ejecución prepara `.venv` con Python 3.14 y las versiones de NumPy y Pillow registradas en `uv.lock`. Puede necesitar internet para descargarlas.
+## Development
 
-```powershell
-uv run zine_glitch.py "foto.jpg"
-uv run zine_glitch.py "foto.jpg" --periodo 12 -o ancho.png
-```
-
-Para preparar el entorno sin procesar fotos, ejecutá `uv sync --locked`. Para correr las pruebas usá `uv run --locked python -m unittest -v`. El selector gráfico usa Tkinter y se abre al ejecutar `uv run zine_glitch.py` sin argumentos.
+Run `uv sync --locked` to prepare the environment without processing photos. Run the tests with `uv run --locked python -m unittest -v`.

@@ -1,4 +1,4 @@
-"""Recreación del tramado del zine. Uso: python zine_glitch.py foto.jpg"""
+"""Apply zine-style dithering and waves of color to photos."""
 
 import argparse
 import io
@@ -11,177 +11,183 @@ from PIL import Image, ImageOps
 
 
 def _dct(n):
-    """Base ortonormal de la transformada de coseno discreta de tipo II."""
+    """Return the orthonormal basis for a type-II discrete cosine transform."""
     k = np.arange(n)
-    matriz = np.cos(np.pi / n * np.outer(k, k + 0.5)) * np.sqrt(2 / n)
-    matriz[0] /= np.sqrt(2)
-    return matriz
+    matrix = np.cos(np.pi / n * np.outer(k, k + 0.5)) * np.sqrt(2 / n)
+    matrix[0] /= np.sqrt(2)
+    return matrix
 
 
-# Conservamos las 8 frecuencias más bajas de cada grupo de 16 muestras.
-_REDUCIR = (_dct(8).T @ _dct(16)[:8] / np.sqrt(2)).astype(np.float32)
+# Keep the eight lowest frequencies in each group of 16 samples.
+_DOWNSAMPLE = (_dct(8).T @ _dct(16)[:8] / np.sqrt(2)).astype(np.float32)
 
 
 def _jpeg(rgb):
-    """Simula la reducción 4:2:0 en el dominio de frecuencias del zine."""
+    """Simulate the zine's frequency-domain 4:2:0 chroma subsampling."""
     h, w = rgb.shape[:2]
-    datos = np.array(Image.fromarray(rgb).convert("YCbCr"))
+    data = np.array(Image.fromarray(rgb).convert("YCbCr"))
     for c in (1, 2):
-        canal = np.pad(datos[:, :, c], ((0, -h % 16), (0, -w % 16)), mode="edge")
-        alto, ancho = canal.shape
-        bloques = canal.reshape(alto // 16, 16, ancho // 16, 16).swapaxes(1, 2)
-        bajos = _REDUCIR @ bloques @ _REDUCIR.T
-        reducido = bajos.swapaxes(1, 2).reshape(alto // 2, ancho // 2)
-        # Repetir las muestras evita que el promedio interno de libjpeg borre
-        # el patrón de color que aparece en los bordes de cada bloque.
-        canal = reducido.round().clip(0, 255).astype(np.uint8)
-        datos[:, :, c] = canal.repeat(2, 0).repeat(2, 1)[:h, :w]
+        channel = np.pad(data[:, :, c], ((0, -h % 16), (0, -w % 16)), mode="edge")
+        height, width = channel.shape
+        blocks = channel.reshape(height // 16, 16, width // 16, 16).swapaxes(1, 2)
+        low_freq = _DOWNSAMPLE @ blocks @ _DOWNSAMPLE.T
+        downsampled = low_freq.swapaxes(1, 2).reshape(height // 2, width // 2)
+        # Repeat samples so libjpeg's internal averaging preserves the color
+        # pattern at the edges of each block.
+        channel = downsampled.round().clip(0, 255).astype(np.uint8)
+        data[:, :, c] = channel.repeat(2, 0).repeat(2, 1)[:h, :w]
 
-    imagen = Image.frombytes("YCbCr", (w, h), datos.tobytes())
+    image = Image.frombytes("YCbCr", (w, h), data.tobytes())
     with io.BytesIO() as buf:
-        imagen.save(buf, "JPEG", quality=98, subsampling=2)
+        image.save(buf, "JPEG", quality=98, subsampling=2)
         buf.seek(0)
         with Image.open(buf) as jpeg:
             return jpeg.convert("RGB")
 
 
-def _variacion(h, w, semilla):
-    """Pequeñas variaciones suaves para romper las bandas de un degradado perfecto."""
-    rng = np.random.default_rng(semilla)
-    campo = np.zeros((h, w, 3), np.float32)
-    for paso, amplitud in ((36, 1.3), (12, 0.52), (5, 0.22)):
-        forma = (max(2, h // paso + 1), max(2, 2 * w // paso + 1))
+def _variation(h, w, seed):
+    """Add subtle, smooth variations to break up banding in uniform gradients."""
+    rng = np.random.default_rng(seed)
+    field = np.zeros((h, w, 3), np.float32)
+    for step, amplitude in ((36, 1.3), (12, 0.52), (5, 0.22)):
+        shape = (max(2, h // step + 1), max(2, 2 * w // step + 1))
         for c in range(3):
-            ruido = Image.fromarray(rng.standard_normal(forma, dtype=np.float32))
-            suave = ruido.resize((w, h), Image.Resampling.BICUBIC)
-            campo[:, :, c] += amplitud * np.asarray(suave)
-    return campo
+            noise = Image.fromarray(rng.standard_normal(shape, dtype=np.float32))
+            smoothed = noise.resize((w, h), Image.Resampling.BICUBIC)
+            field[:, :, c] += amplitude * np.asarray(smoothed)
+    return field
 
 
-def _pares(muestras, periodo, fase, color, semilla):
-    """Cada muestra se expande a dos píxeles con brillo y color intercalados."""
-    luz = muestras @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
-    negro, blanco = np.percentile(luz, (1, 96))
-    negro = min(negro, 35)
-    tono = np.clip((luz - negro) / (max(blanco, 115) - negro), 0, 1).astype(np.float32)
-    alto = np.minimum(255, 20 + 300 * tono**0.78)
-    # En el cielo de la referencia los pares grises alternan entre
-    # (255,28,255)/(28,255,28), (255,159,255)/(159,255,159) y blanco.
-    bajo = np.maximum(0, alto * 0.13 - 5)
-    medio = 75 + alto * 0.33
-    h, w = luz.shape
-    campo = _variacion(h, w, semilla)
-    campo *= np.clip(np.minimum(luz, 255 - luz) / 15, 0, 1)[..., None]
-    ondulacion = campo.mean(axis=-1)
-    desfase = 0.2 * (muestras - luz[..., None]) + 0.6 * (campo - ondulacion[..., None])
-    # El ciclo se acorta en las sombras para granear las zonas con detalle.
-    valor = luz - 0.003 * np.maximum(0, 200 - luz) ** 2 + 1.45 * ondulacion
-    onda = (valor[..., None] + color * desfase) / periodo + fase - 0.18
-    indice = np.floor(onda * 4).astype(np.int32) % 4
-    indice[luz >= 254.99] = 3
-    indice[luz <= 0.01] = 0
-    bits = np.where(indice == 0, bajo[..., None],
-                    np.where(indice == 1, medio[..., None], 255))
-    pares = np.empty((h, w, 6), dtype=np.uint8)
-    pares[:, :, ::2] = alto[..., None].round()
-    pares[:, :, 1::2] = bits.round()
-    return pares.reshape(h, 2 * w, 3)
+def _pixel_pairs(samples, period, phase, color, seed):
+    """Expand each sample into two pixels with interleaved brightness and color."""
+    luma = samples @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    black_point, white_point = np.percentile(luma, (1, 96))
+    black_point = min(black_point, 35)
+    tone = np.clip((luma - black_point) / (max(white_point, 115) - black_point), 0, 1).astype(np.float32)
+    high = np.minimum(255, 20 + 300 * tone**0.78)
+    # In the reference sky, gray pairs alternate between (255, 28, 255) /
+    # (28, 255, 28), (255, 159, 255) / (159, 255, 159), and white.
+    low = np.maximum(0, high * 0.13 - 5)
+    mid = 75 + high * 0.33
+    h, w = luma.shape
+    field = _variation(h, w, seed)
+    field *= np.clip(np.minimum(luma, 255 - luma) / 15, 0, 1)[..., None]
+    ripple = field.mean(axis=-1)
+    offset = 0.2 * (samples - luma[..., None]) + 0.6 * (field - ripple[..., None])
+    # Shorten the cycle in shadows to add grain to detailed areas.
+    value = luma - 0.003 * np.maximum(0, 200 - luma) ** 2 + 1.45 * ripple
+    wave = (value[..., None] + color * offset) / period + phase - 0.18
+    index = np.floor(wave * 4).astype(np.int32) % 4
+    index[luma >= 254.99] = 3
+    index[luma <= 0.01] = 0
+    bits = np.where(index == 0, low[..., None],
+                    np.where(index == 1, mid[..., None], 255))
+    pairs = np.empty((h, w, 6), dtype=np.uint8)
+    pairs[:, :, ::2] = high[..., None].round()
+    pairs[:, :, 1::2] = bits.round()
+    return pairs.reshape(h, 2 * w, 3)
 
 
-def glitch(imagen, *, pixel=None, periodo=5.0, fase=0.0, color=1.0, semilla=42):
-    """Devuelve una nueva imagen RGB con las dimensiones de la foto orientada."""
+def glitch(image, *, pixel=None, period=5.0, phase=0.0, color=1.0, seed=42):
+    """Return a new RGB image that preserves the dimensions after EXIF rotation."""
     if pixel is not None and (not isinstance(pixel, int) or pixel < 1):
-        raise ValueError("El tamaño del píxel debe ser un entero positivo.")
-    if not 0.01 <= periodo <= 1000 or not 0 <= color <= 10 or not math.isfinite(fase):
-        raise ValueError("Revisá los valores de período (0.01–1000), color (0–10) y fase.")
-    if semilla < 0:
-        raise ValueError("La semilla debe ser un entero no negativo.")
-    imagen = ImageOps.exif_transpose(imagen)
-    if "A" in imagen.getbands() or "transparency" in imagen.info:
-        fondo = Image.new("RGBA", imagen.size, "white")
-        imagen = Image.alpha_composite(fondo, imagen.convert("RGBA"))
-    imagen = imagen.convert("RGB")
-    w, h = imagen.size
+        raise ValueError("Pixel size must be a positive integer.")
+    if not 0.01 <= period <= 1000 or not 0 <= color <= 10 or not math.isfinite(phase):
+        raise ValueError("Period must be 0.01 to 1000, color must be 0 to 10, and phase must be finite.")
+    if seed < 0:
+        raise ValueError("Seed must be a non-negative integer.")
+    image = ImageOps.exif_transpose(image)
+    if "A" in image.getbands() or "transparency" in image.info:
+        background = Image.new("RGBA", image.size, "white")
+        image = Image.alpha_composite(background, image.convert("RGBA"))
+    image = image.convert("RGB")
+    w, h = image.size
     if pixel is None:
         pixel = max(1, round(max(w, h) / 540))
     pixel = min(pixel, max(w, h))
-    ancho, alto = math.ceil(w / pixel), math.ceil(h / pixel)
-    # Evitar redondear los degradados a 8 bits antes de evaluar la onda.
-    tam = ((ancho + 1) // 2, alto)
-    muestras = np.stack([
-        np.asarray(imagen.getchannel(c).convert("F").resize(tam, Image.Resampling.LANCZOS))
+    width, height = math.ceil(w / pixel), math.ceil(h / pixel)
+    # Avoid rounding gradients to 8 bits before evaluating the wave.
+    size = ((width + 1) // 2, height)
+    samples = np.stack([
+        np.asarray(image.getchannel(c).convert("F").resize(size, Image.Resampling.LANCZOS))
         for c in "RGB"
     ], axis=-1)
-    trama = _jpeg(_pares(muestras, periodo, fase % 1, color, semilla)[:, :ancho])
+    pattern = _jpeg(_pixel_pairs(samples, period, phase % 1, color, seed)[:, :width])
     if pixel == 1:
-        return trama
-    return trama.resize((w, h), Image.Resampling.NEAREST, box=(0, 0, w / pixel, h / pixel))
+        return pattern
+    return pattern.resize((w, h), Image.Resampling.NEAREST, box=(0, 0, w / pixel, h / pixel))
 
 
-def _guardar(imagen, fuente, salida):
-    """Reserva un nombre libre sin reemplazar la fuente ni resultados anteriores."""
-    if salida is not None and salida.suffix.lower() != ".png":
-        raise ValueError("La salida debe tener extensión .png.")
-    numero = 1
+def _save(image, source, output):
+    """Save to an unused filename to protect the source and earlier results."""
+    if output is not None and output.suffix.lower() != ".png":
+        raise ValueError("The output filename must end in .png.")
+    number = 1
     while True:
-        extra = "" if numero == 1 else f"_{numero}"
-        ruta = salida or fuente.with_name(f"{fuente.stem}_glitched{extra}.png")
+        extra = "" if number == 1 else f"_{number}"
+        path = output or source.with_name(f"{source.stem}_glitched{extra}.png")
         try:
-            archivo = ruta.open("xb")
+            file = path.open("xb")
         except FileExistsError:
-            if salida is not None:
-                raise ValueError(f"Ya existe {ruta}. Elegí otra salida.") from None
-            numero += 1
+            if output is not None:
+                raise ValueError(f"{path} already exists. Choose a different output file.") from None
+            number += 1
             continue
         try:
-            with archivo:
-                imagen.save(archivo, "PNG")
+            with file:
+                image.save(file, "PNG")
         except BaseException:
-            ruta.unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
             raise
-        return ruta
+        return path
 
 
-def _elegir():
+def _select_images():
     from tkinter import Tk, filedialog
 
-    ventana = Tk()
-    ventana.withdraw()
+    window = Tk()
+    window.withdraw()
     try:
-        rutas = filedialog.askopenfilenames(
-            parent=ventana, title="Elegí las fotos para aplicar el glitch",
-            filetypes=[("Imágenes", "*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff"), ("Todos", "*.*")],
+        paths = filedialog.askopenfilenames(
+            parent=window, title="Select photos to glitch",
+            filetypes=[("Images", "*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff"), ("All files", "*.*")],
         )
-        return [Path(ruta) for ruta in rutas]
+        return [Path(path) for path in paths]
     finally:
-        ventana.destroy()
+        window.destroy()
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("imagenes", nargs="*", type=Path, help="Una o varias fotos. Sin fotos abre el selector")
-    parser.add_argument("-o", "--salida", type=Path, help="Nombre PNG para una sola foto")
-    parser.add_argument("--pixel", type=int, help="Tamaño del punto en píxeles (automático por defecto)")
-    parser.add_argument("--periodo", type=float, default=5, help="Ancho de las bandas tonales (5)")
-    parser.add_argument("--fase", type=float, default=0, help="Corrimiento de las bandas en ciclos (0)")
-    parser.add_argument("--color", type=float, default=1, help="Separación de canales entre 0 y 10 (1)")
-    parser.add_argument("--semilla", type=int, default=42, help="Variante reproducible de la trama (42)")
+    parser = argparse.ArgumentParser(description=__doc__, epilog="Example: python zine_glitch.py photo.jpg")
+    parser.add_argument("images", nargs="*", type=Path, help="Photos to process. Omit to open the file picker.")
+    parser.add_argument("-o", "--output", type=Path, help="Output PNG filename for a single photo")
+    parser.add_argument("--pixel", type=int, help="Dot size in pixels (default: automatic)")
+    parser.add_argument("--period", type=float, default=5, help="Tonal band width (default: 5)")
+    parser.add_argument("--phase", type=float, default=0, help="Band shift in cycles (default: 0)")
+    parser.add_argument("--color", type=float, default=1, help="Channel separation from 0 to 10 (default: 1)")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed for a repeatable pattern (default: 42)")
+
+    # Keep commands from the original Spanish release working.
+    parser.add_argument("--salida", dest="output", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--periodo", dest="period", type=float, help=argparse.SUPPRESS)
+    parser.add_argument("--fase", dest="phase", type=float, help=argparse.SUPPRESS)
+    parser.add_argument("--semilla", dest="seed", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if not args.imagenes:
-        args.imagenes = _elegir()
-    if args.salida and len(args.imagenes) > 1:
-        parser.error("Usá --salida con una sola foto.")
-    errores = 0
-    for ruta in args.imagenes:
+    if not args.images:
+        args.images = _select_images()
+    if args.output and len(args.images) > 1:
+        parser.error("Use --output with a single photo.")
+    errors = 0
+    for path in args.images:
         try:
-            with Image.open(ruta) as original:
-                resultado = glitch(original, pixel=args.pixel, periodo=args.periodo,
-                                   fase=args.fase, color=args.color, semilla=args.semilla)
-            print(_guardar(resultado, ruta, args.salida).resolve())
+            with Image.open(path) as original:
+                result = glitch(original, pixel=args.pixel, period=args.period,
+                                phase=args.phase, color=args.color, seed=args.seed)
+            print(_save(result, path, args.output).resolve())
         except (OSError, ValueError, Image.DecompressionBombError) as exc:
-            print(f"Error en {ruta}: {exc}", file=sys.stderr)
-            errores += 1
-    return int(errores > 0)
+            print(f"Error processing {path}: {exc}", file=sys.stderr)
+            errors += 1
+    return int(errors > 0)
 
 
 if __name__ == "__main__":
