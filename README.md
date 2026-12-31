@@ -1,6 +1,6 @@
 # Zine glitch
 
-Hacé doble clic en **Glitch.bat** y elegí una o varias imágenes. También podés arrastrarlas encima del archivo. En esta PC el entorno de Python ya está preparado.
+Hacé doble clic en **Glitch.bat** y elegí una o varias imágenes. También podés arrastrarlas encima del archivo. El lanzador usa `uv` para preparar el entorno automáticamente.
 
 El programa guarda un PNG junto a cada foto. Por ejemplo, de `viaje.jpg` sale `viaje_glitched.png`. Si ya existe, suma un número. Conserva las dimensiones de la imagen orientada y pone fondo blanco donde había transparencia. En archivos animados procesa el primer cuadro.
 
@@ -29,14 +29,13 @@ El efecto se estimó a partir de los JPEG del PDF. El script traduce los tonos d
 
 Es una aproximación. Las ondas dependen de los tonos de cada foto y se ven mejor en cielos, niebla o fondos con degradados. En blanco o negro puro casi no hay variación. El programa funciona sin el PDF y procesa todo localmente. El paisaje de ejemplo es el fondo de Windows `ThemeC/img29.jpg`.
 
-## En otra computadora
+## Usar uv desde la terminal
 
-Con Python 3.10 o posterior, instalá las dependencias en un entorno nuevo. En Windows podés usar estos comandos en la carpeta del script.
+Con `uv` instalado, abrí la terminal en la carpeta del proyecto. La primera ejecución prepara `.venv` con Python 3.14 y las versiones de NumPy y Pillow registradas en `uv.lock`. Puede necesitar internet para descargarlas.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe zine_glitch.py "foto.jpg"
+uv run zine_glitch.py "foto.jpg"
+uv run zine_glitch.py "foto.jpg" --periodo 12 -o ancho.png
 ```
 
-Para correr las pruebas usá `.\.venv\Scripts\python.exe -m unittest -v`. El selector gráfico usa Tkinter. Con una ruta por línea de comandos solo hacen falta Pillow y NumPy.
+Para preparar el entorno sin procesar fotos, ejecutá `uv sync --locked`. Para correr las pruebas usá `uv run --locked python -m unittest -v`. El selector gráfico usa Tkinter y se abre al ejecutar `uv run zine_glitch.py` sin argumentos.
