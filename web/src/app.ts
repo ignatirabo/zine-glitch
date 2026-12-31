@@ -1,4 +1,4 @@
-import { patternSize, PatternTooLarge, type Settings } from "./effect.js";
+import type { Settings } from "./effect.js";
 import type { Job, PresetId, RenderId, Reply } from "./worker.js";
 import { text, type Message } from "./language.js";
 import { decode, PhotoTooLarge } from "./photo.js";
@@ -9,7 +9,7 @@ const workerURL = new URL("./worker.js", import.meta.url);
 const worker = new Worker(workerURL, {type: "module"});
 const samples = new Worker(workerURL, {type: "module"});
 let original = get<HTMLCanvasElement>("original");
-const result = get<HTMLCanvasElement>("result");
+let result = get<HTMLCanvasElement>("result");
 const download = get<HTMLButtonElement>("download");
 const sliders = ["period", "pixel", "phase", "color"].map(input);
 const status = get("status"), seed = input("seed");
@@ -21,6 +21,9 @@ let opening = false, workerFailed = false;
 let message: Message | null = null;
 const bloom = { name: "Bloom", path: "./bloom-source.png", divider: "28" };
 const landscape = { name: "landscape.jpg", path: "./landscape.jpg", divider: "39" };
+type Source = File | typeof bloom;
+type PendingPhoto = {id: number; file: Source; pixels: ImageData; canvas?: HTMLCanvasElement};
+let pending: PendingPhoto | null = null, nextId = 0;
 let nextSample = landscape;
 const defaults = settings();
 const root = document.documentElement;
@@ -104,11 +107,18 @@ function settings(): Settings {
 }
 
 function render() {
-  if (!image || opening || active || !seed.validity.valid || workerFailed) return;
-  active = true;
-  const rgba = image.data.slice().buffer;
-  worker.postMessage({id: {photo, revision}, width: image.width, height: image.height,
-    settings: settings(), rgba} satisfies Job<RenderId>, [rgba]);
+  const source = pending?.pixels ?? image;
+  if (!source || (opening && !pending) || active || !seed.validity.valid || workerFailed) return;
+  try {
+    const rgba = source.data.slice().buffer;
+    const id = {photo: pending?.id ?? photo, revision};
+    worker.postMessage({id, width: source.width, height: source.height,
+      settings: settings(), rgba} satisfies Job<RenderId>, [rgba]);
+    active = true;
+  } catch {
+    if (pending) failedImport("renderError");
+    else report("renderError");
+  }
 }
 
 function showValues() {
@@ -130,7 +140,7 @@ function change() {
   showValues();
   ++revision;
   download.disabled = true;
-  if (!image || opening) return;
+  if (!pending && (!image || opening)) return;
   report(workerFailed ? "workerError" : seed.validity.valid ? "processing" : "invalid");
   render();
 }
@@ -139,12 +149,22 @@ function change() {
 // next. Never enable a download of a stale preview.
 worker.onmessage = ({data}: MessageEvent<Reply<RenderId>>) => {
   active = false;
+  if (pending && data.id.photo === pending.id) {
+    if (data.id.revision !== revision) return render();
+    if ("error" in data) return failedImport("renderError");
+    try {
+      showPhoto(pending, new ImageData(new Uint8ClampedArray(data.rgba), data.width));
+    } catch {
+      failedImport("renderError");
+    }
+    return;
+  }
   const failed = "error" in data;
   if (data.id.photo === photo && !failed) {
     const pixels = new Uint8ClampedArray(data.rgba);
     result.getContext("2d")!.putImageData(new ImageData(pixels, data.width, data.height), 0, 0);
   }
-  if (data.id.revision !== revision || data.id.photo !== photo) {
+  if (pending || data.id.revision !== revision || data.id.photo !== photo) {
     render();
     return;
   }
@@ -154,70 +174,89 @@ worker.onmessage = ({data}: MessageEvent<Reply<RenderId>>) => {
 };
 worker.onerror = () => {
   workerFailed = true;
+  if (pending) return failedImport("workerError");
   report("workerError");
   download.disabled = true;
 };
 
-async function load(file: File | typeof bloom) {
+function failedImport(reason: Message) {
+  pending = null;
+  opening = false;
+  report(reason);
+  download.disabled = readyRevision !== revision;
+  if (download.disabled) render();
+}
+
+function stage(target: HTMLCanvasElement, source: ImageBitmap | ImageData) {
+  const canvas = target.cloneNode() as HTMLCanvasElement;
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const ctx = canvas.getContext("2d", {willReadFrequently: target === original})!;
+  if (source instanceof ImageData) ctx.putImageData(source, 0, 0);
+  else ctx.drawImage(source, 0, 0);
+  if (ctx.isContextLost()) throw Error("Canvas unavailable");
+  return canvas;
+}
+
+// Keep both previous canvases and the export until the new photo's first
+// full-size render succeeds, including allocation of its output canvas.
+function showPhoto({id, file, pixels, canvas}: PendingPhoto, output: ImageData) {
+  const before = canvas ?? stage(original, pixels);
+  const after = stage(result, output);
+  original.replaceWith(before);
+  result.replaceWith(after);
+  original = before;
+  result = after;
+  photo = id;
+  image = pixels;
+  pending = null;
+  opening = false;
+  readyRevision = ++revision;
+  const {width, height} = pixels;
+  get("stage").style.setProperty("--ratio", String(width / height));
+  filename = file.name.replace(/\.[^.]+$/, "") + "_glitched.png";
+  get("name").textContent = file.name;
+  get("size").textContent = width + " × " + height + " px";
+  nextSample = file === bloom ? landscape : bloom;
+  setZoom(1);
+  input("compare").value = file instanceof File ? bloom.divider : file.divider;
+  compare();
+  report(null);
+  appearance(root.lang, root.dataset.theme === "dark");
+  download.disabled = false;
+  thumbnails();
+}
+
+async function load(file: Source) {
   request.abort();
+  pending = null;
   request = new AbortController();
   const {signal} = request;
   opening = true;
   download.disabled = true;
   report("opening");
   try {
-    const {name} = file;
     const blob = file instanceof File ? file : await (await fetch(file.path, {signal})).blob();
     const source = await decode(blob, signal);
     try {
       if (signal.aborted) return;
-      const {width, height} = source;
-      patternSize(width, height, settings().pixel);
-      // Decoding can succeed even when this browser cannot allocate the canvas.
-      // Keep the last photo and download intact until the replacement is readable.
-      const staged = original.cloneNode() as HTMLCanvasElement;
-      staged.width = width;
-      staged.height = height;
-      const ctx = staged.getContext("2d", {willReadFrequently: true})!;
-      let pixels: ImageData;
+      const id = ++nextId;
       if (source instanceof ImageData) {
-        ctx.putImageData(source, 0, 0);
-        if (ctx.isContextLost()) throw Error("Canvas unavailable");
-        pixels = source;
+        pending = {id, file, pixels: source};
       } else {
-        ctx.drawImage(source, 0, 0);
-        pixels = ctx.getImageData(0, 0, width, height);
+        const canvas = stage(original, source);
+        const pixels = canvas.getContext("2d")!.getImageData(0, 0, source.width, source.height);
+        pending = {id, file, pixels, canvas};
       }
-      original.replaceWith(staged);
-      original = staged;
-      result.width = width;
-      result.height = height;
-      ++photo;
-      opening = false;
-      image = pixels;
-      readyRevision = -1;
-      get("stage").style.setProperty("--ratio", String(width / height));
-      filename = name.replace(/\.[^.]+$/, "") + "_glitched.png";
-      get("name").textContent = name;
-      get("size").textContent = width + " × " + height + " px";
-      nextSample = file === bloom ? landscape : bloom;
-      setZoom(1);
-      input("compare").value = file instanceof File ? bloom.divider : file.divider;
-      compare();
-      appearance(root.lang, root.dataset.theme === "dark");
-      change();
-      thumbnails();
     } finally {
       if (source instanceof ImageBitmap) source.close();
     }
+    if (workerFailed) return failedImport("workerError");
+    report(seed.validity.valid ? "processing" : "invalid");
+    render();
   } catch (error) {
     if (signal.aborted) return;
-    opening = false;
-    if (error instanceof PhotoTooLarge) report("tooLarge");
-    else if (error instanceof PatternTooLarge) report("renderError");
-    else report("readError");
-    download.disabled = readyRevision !== revision;
-    if (download.disabled) render();
+    failedImport(error instanceof PhotoTooLarge ? "tooLarge" : "readError");
   }
 }
 

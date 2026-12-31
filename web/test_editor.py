@@ -19,6 +19,16 @@ def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
 
 
+def choose_photo(page, file, *, mobile=False, label="Open image"):
+    with page.expect_file_chooser() as picker:
+        opener = button(page, label)
+        if mobile:
+            opener.tap()
+        else:
+            opener.click()
+    picker.value.set_files(file)
+
+
 class StaticFiles(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -66,9 +76,7 @@ class Editor(unittest.TestCase):
 
                 expect(button(page, "Download PNG")).to_be_enabled()
                 page.context.set_offline(True)
-                with page.expect_file_chooser() as picker:
-                    press(button(page, "Open image"))
-                picker.value.set_files(PHOTO)
+                choose_photo(page, PHOTO, mobile=mobile)
                 expect(page.get_by_text(PHOTO.name, exact=True)).to_be_visible()
                 press(button(page, "Wide"))
                 sliders = page.get_by_role("slider")
@@ -105,9 +113,8 @@ class Editor(unittest.TestCase):
                 page = self.open_editor(mobile, requests=requests)
                 save = button(page, "Download PNG")
                 expect(save).to_be_enabled()
-                with page.expect_file_chooser() as picker:
-                    button(page, "Open image").click()
-                picker.value.set_files({"name": name, "mimeType": mime, "buffer": HEIC.read_bytes()})
+                choose_photo(page, {"name": name, "mimeType": mime, "buffer": HEIC.read_bytes()},
+                             mobile=mobile)
                 expect(page.get_by_text("96 × 160 px")).to_be_visible()
                 expect(save).to_be_enabled()
                 compare = page.get_by_role("slider", name="Reveal original")
@@ -141,14 +148,10 @@ class Editor(unittest.TestCase):
         save = button(page, "Download PNG")
         expect(save).to_be_enabled()
         for path in (WEB / "public/landscape.jpg", PHOTO):
-            with page.expect_file_chooser() as picker:
-                button(page, "Open image").click()
-            picker.value.set_files(path)
+            choose_photo(page, path)
             expect(page.get_by_text(path.name, exact=True)).to_be_visible()
             expect(save).to_be_enabled(timeout=15000)
-        with page.expect_file_chooser() as picker:
-            button(page, "Open image").click()
-        picker.value.set_files({"name": "wrong.heif", "mimeType": "image/heif", "buffer": b"not HEIF"})
+        choose_photo(page, {"name": "wrong.heif", "mimeType": "image/heif", "buffer": b"not HEIF"})
         expect(page.get_by_text("Cannot read this image", exact=False)).to_be_visible()
         self.assertFalse(any("heif" in url for _, url in requests), requests)
 
@@ -209,15 +212,20 @@ class Editor(unittest.TestCase):
         dots = page.get_by_role("slider", name="Dot size", exact=True)
         dots.press("ArrowRight")
         expect(save).to_be_enabled()
-        photo = BytesIO()
-        Image.new("L", (4096, 4096)).save(photo, "PNG")
-        with page.expect_file_chooser() as picker:
-            button(page, "Open image").click()
-        picker.value.set_files({"name": "large.png", "mimeType": "image/png", "buffer": photo.getvalue()})
-        expect(page.get_by_text("Increase the dot size", exact=False)).to_be_visible()
-        expect(page.get_by_text("Bloom", exact=True)).to_be_visible(timeout=1000)
-        expect(dots).to_have_value("1")
-        expect(save).to_be_enabled()
+        # The square exceeds the pattern budget. The strip fits that budget
+        # but exceeds Chrome's JPEG decoder limit during the first render.
+        for size in [(4096, 4096), (65501, 16)]:
+            with self.subTest(size=size):
+                photo = BytesIO()
+                Image.new("RGB", size, "red").save(photo, "PNG")
+                choose_photo(page, {"name": "large.png", "mimeType": "image/png", "buffer": photo.getvalue()})
+                expect(page.get_by_text("Increase the dot size", exact=False)).to_be_visible()
+                expect(page.get_by_text("Bloom", exact=True)).to_be_visible(timeout=1000)
+                expect(dots).to_have_value("1")
+                expect(save).to_be_enabled()
+                with page.expect_download() as download:
+                    save.click()
+                self.assertEqual(download.value.suggested_filename, "Bloom_glitched.png")
 
     def test_failed_heif_import_preserves_previous_edit_and_download(self):
         page = self.open_editor(mobile=True)
@@ -229,9 +237,8 @@ class Editor(unittest.TestCase):
             ((WEB / "oversized.heif").read_bytes(), "up to 25 MP", "hasta 25 MP"),
             (HEIC.read_bytes()[:48], "JPEG or PNG", "JPEG o PNG"),
         ]:
-            with page.expect_file_chooser() as picker:
-                button(page, "Open image").tap()
-            picker.value.set_files({"name": "bad.heic", "mimeType": "image/heic", "buffer": data})
+            choose_photo(page, {"name": "bad.heic", "mimeType": "image/heic", "buffer": data},
+                         mobile=True)
             expect(page.get_by_text(english, exact=False)).to_be_visible()
             button(page, "Español").tap()
             expect(page.get_by_text(spanish, exact=False)).to_be_visible()
@@ -248,9 +255,8 @@ class Editor(unittest.TestCase):
         page = self.open_editor(locale="es-AR")
         download = button(page, "Descargar PNG")
         expect(download).to_be_enabled()
-        with page.expect_file_chooser() as picker:
-            button(page, "Abrir imagen").click()
-        picker.value.set_files({"name": "bad.jpg", "mimeType": "image/jpeg", "buffer": b"broken"})
+        choose_photo(page, {"name": "bad.jpg", "mimeType": "image/jpeg", "buffer": b"broken"},
+                     label="Abrir imagen")
         expect(page.get_by_text("No se pudo abrir", exact=False)).to_be_visible()
         expect(download).to_be_enabled(timeout=1500)
         button(page, "English").click()

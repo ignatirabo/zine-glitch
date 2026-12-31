@@ -1,4 +1,5 @@
 export class PhotoTooLarge extends Error {}
+export type HeifReply = ImageData | "tooLarge" | null;
 
 async function decodeHeif(file: File, signal: AbortSignal) {
   // Bound the compressed input too, before copying it into Wasm memory.
@@ -14,7 +15,7 @@ async function decodeHeif(file: File, signal: AbortSignal) {
         reject(Error(event.message));
       };
       worker.onmessageerror = reject;
-      worker.onmessage = ({data}: MessageEvent<ImageData | "tooLarge" | null>) => {
+      worker.onmessage = ({data}: MessageEvent<HeifReply>) => {
         if (data === "tooLarge") reject(new PhotoTooLarge());
         else if (data) resolve(data);
         else reject(Error("Cannot decode HEIF"));

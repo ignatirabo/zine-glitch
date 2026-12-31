@@ -11,8 +11,8 @@ declare function libheif(options: {wasmBinary: ArrayBuffer}): {
   HeifDecoder: new () => {decode(bytes: Uint8Array): HeifImage[]};
 };
 
-function finish(pixels: ImageData | null) {
-  self.postMessage(pixels, {transfer: pixels ? [pixels.data.buffer] : []});
+function finish(reply: import("./photo.js").HeifReply) {
+  self.postMessage(reply, {transfer: reply instanceof ImageData ? [reply.data.buffer] : []});
 }
 
 // display() decodes in an async callback outside the try block below.
@@ -30,7 +30,7 @@ self.onmessage = async ({data: file}: MessageEvent<File>) => {
     // Allow 24 MP camera photos. At 25 MP the RGBA buffer alone is 100 MB,
     // in addition to the decoder heap and the previous edit.
     if (width * height > 25_000_000) {
-      self.postMessage("tooLarge");
+      finish("tooLarge");
       return;
     }
     primary.display(new ImageData(width, height), finish);

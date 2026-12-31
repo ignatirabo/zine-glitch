@@ -39,10 +39,10 @@ Chrome 159.0.8154.113 on Windows with Playwright Pixel 7 emulation, served from 
 
 | Source | Oriented preview and saved PNG | Ready | Slider | Export |
 | --- | --- | ---: | ---: | ---: |
-| [iPhone 13 Pro Max](https://github.com/ianare/exif-samples/blob/5332a9cf0220e9c6c93f88a187daa90808051e10/heic/mobile/iphone_13_pro_max.HEIC) | 3024 × 4032 | 1.37 s | 1.36 s | 0.71 s |
-| [Samsung SM-S906U Motion Photo](https://github.com/immich-app/test-assets/blob/ee92ed3e9e209a07a8a6ed5e7f78e58f73f04034/formats/motionphoto/samsung-one-ui-6.heic) opened as `.heif` | 3000 × 4000 | 1.74 s | 0.31 s | 0.65 s |
+| [iPhone 13 Pro Max](https://github.com/ianare/exif-samples/blob/5332a9cf0220e9c6c93f88a187daa90808051e10/heic/mobile/iphone_13_pro_max.HEIC) | 3024 × 4032 | 1.46 s | 0.84 s | 0.64 s |
+| [Samsung SM-S906U Motion Photo](https://github.com/immich-app/test-assets/blob/ee92ed3e9e209a07a8a6ed5e7f78e58f73f04034/formats/motionphoto/samsung-one-ui-6.heic) opened as `.heif` | 3000 × 4000 | 1.37 s | 0.86 s | 0.22 s |
 
-Both previews updated and saved without a reload or memory warning. Chrome's summed process working sets rose from about 655 MiB with Bloom to 1,187 MiB after the first export and 1,547 MiB after the second. This includes browser overhead and shared memory and cannot predict Android memory use. **Physical Chrome on Android, preferably a Galaxy S25, remains pending.** Repeat the measurements below on hardware.
+Both previews updated and saved without a reload or memory warning. Chrome's summed process working sets rose from about 604 MiB with Bloom to 1,311 MiB after the first export and 1,319 MiB after the second. This includes browser overhead and shared memory and cannot predict Android memory use. **Physical Chrome on Android, preferably a Galaxy S25, remains pending.** Repeat the measurements below on hardware.
 
 ## Device checks for [#3](https://github.com/ignatirabo/zine-glitch/issues/3)
 
