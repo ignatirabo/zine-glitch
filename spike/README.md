@@ -23,16 +23,16 @@ Windows, Intel Core Ultra 7 155H, headless Chrome 159.0.8154.113, Python 3.14.2,
 
 | Metric | Desktop | Pixel 7 emulation |
 |---|---:|---:|
-| Static response bodies including Bloom | 229,638 B | 229,638 B |
+| Static response bodies including Bloom | 229,574 B | 229,574 B |
 | Worker module graph alone | 20,172 B | 20,172 B |
 | First Bloom preview including worker startup | 292.9 ms | 243.3 ms |
 | Median of ten Bloom phase changes | 74.4 ms | 78.05 ms |
 | 3840 × 2400 from RGBA to PNG | 703.1 ms | 784.2 ms |
 | PNG size | 1,023,189 B | 1,023,189 B |
-| Longest frame interval during 30 slider inputs | 17.1 ms | 17.2 ms |
+| Longest frame interval during 30 slider inputs | 17.0 ms | 17.2 ms |
 | Aggregate test RSS before navigation → peak | 502 → 1129 MiB | 508 → 1104 MiB |
 
-The benchmark starts after preparing the transferable RGBA copy. Preview ends after canvas drawing. Export includes worker rendering, drawing and PNG encoding, excluding disk I/O. It changes dot size back from custom to auto, forcing a fresh resize. Byte counts exclude headers and compression. The measured working tree had two extra carriage returns across HTML and CSS. A checkout with normalized LF line endings serves 229,636 bytes. UI checks measure aggregate Playwright and Chrome process-tree RSS every 100 ms across file loads and downloads. Shared pages may count multiple times. These are coarse process totals, not isolated worker memory. The slider test uses mouse events in both profiles and measures animation frames, independently of the slower image updates.
+The benchmark starts after preparing the transferable RGBA copy. Preview ends after canvas drawing. Export includes worker rendering, drawing and PNG encoding, excluding disk I/O. It changes dot size back from custom to auto, forcing a fresh resize. Byte counts exclude headers and compression. UI checks measure aggregate Playwright and Chrome process-tree RSS every 100 ms across file loads and downloads. Shared pages may count multiple times. These are coarse process totals, not isolated worker memory. The slider test uses mouse events in both profiles and measures animation frames, independently of the slower image updates.
 
 ## Fidelity
 
