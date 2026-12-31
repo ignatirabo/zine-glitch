@@ -33,7 +33,11 @@ The fallback accepts up to 64 MiB of input and 25 million pixels, covering 24 MP
 
 The browser tests use two synthetic HEVC files made with Pillow HEIF. `rotated.heic` contains a green 64 × 64 still followed by the primary red and blue 160 × 96 still with a clockwise quarter turn. `oversized.heif` is a solid 5200 × 4900 image. Neither file is published by the build.
 
-### Camera checks on 2026-12-31
+### Physical device check
+
+The user reported that the web editor worked well on a PC and on a Samsung Galaxy S25 running Chrome for Android. The phone report did not include the file format, image dimensions, browser version, load time, slider responsiveness, PNG export details or memory observations.
+
+### Emulated camera checks on 2026-12-31
 
 Chrome 159.0.8154.113 on Windows with Playwright Pixel 7 emulation, served from loopback at `/zine-glitch/`. One run per photo, iPhone first. Times include browser automation. Ready means the edited preview enabled download. Slider time runs from releasing Period after a drag to the final preview. Export runs from tapping Download PNG to a saved file.
 
@@ -42,10 +46,10 @@ Chrome 159.0.8154.113 on Windows with Playwright Pixel 7 emulation, served from 
 | [iPhone 13 Pro Max](https://github.com/ianare/exif-samples/blob/5332a9cf0220e9c6c93f88a187daa90808051e10/heic/mobile/iphone_13_pro_max.HEIC) | 3024 × 4032 | 1.46 s | 0.84 s | 0.64 s |
 | [Samsung SM-S906U Motion Photo](https://github.com/immich-app/test-assets/blob/ee92ed3e9e209a07a8a6ed5e7f78e58f73f04034/formats/motionphoto/samsung-one-ui-6.heic) opened as `.heif` | 3000 × 4000 | 1.37 s | 0.86 s | 0.22 s |
 
-Both previews updated and saved without a reload or memory warning. Chrome's summed process working sets rose from about 604 MiB with Bloom to 1,311 MiB after the first export and 1,319 MiB after the second. This includes browser overhead and shared memory and cannot predict Android memory use. **Physical Chrome on Android, preferably a Galaxy S25, remains pending.** Repeat the measurements below on hardware.
+Both previews updated and saved without a reload or memory warning. Chrome's summed process working sets rose from about 604 MiB with Bloom to 1,311 MiB after the first export and 1,319 MiB after the second. This includes browser overhead and shared memory and cannot predict Android memory use.
 
 ## Device checks for [#3](https://github.com/ignatirabo/zine-glitch/issues/3)
 
 Chrome on Windows, desktop and emulated Pixel 7, 2026-12-31. Both opened a local photo offline, updated the preview after preset and slider changes, retained the photo and settings across language and theme changes, and completed a PNG download. The browser checks also exercise the comparison divider and the 3840 × 2400 landscape sample.
 
-**Physical phones are pending.** No phone was available. For each device, record the model, OS and browser version, image dimensions and time to first preview, responsiveness while dragging the period slider, and time from tapping Download PNG to a saved file. Verify the downloaded dimensions and note any memory warnings, reloads or failed saves. Use the same image and settings across devices.
+**Physical phone performance measurements are pending.** For each device, record the model, OS and browser version, image dimensions and time to first preview, responsiveness while dragging the period slider, and time from tapping Download PNG to a saved file. Verify the downloaded dimensions and note any memory warnings, reloads or failed saves. Use the same image and settings across devices.
