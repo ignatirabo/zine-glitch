@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Zine Glitch · TypeScript study</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="screen.css">
+<script src="app.js" type="module"></script>
+<header><i></i> Photo processor <span>TS / 01</span><small>Local processing</small></header>
+<section>
+  <h1>Zine Glitch</h1>
+  <p>Try a pattern or turn your<br> photo into a zine print.</p>
+  <button id="open">Open image <b>↑</b></button>
+  <input hidden type="file" id="file" accept="image/*">
+</section>
+<main>
+  <article>
+    <div id="stage">
+      <canvas id="result" aria-label="Glitch preview"></canvas>
+      <canvas id="original" aria-label="Original photo"></canvas>
+      <div id="split" aria-hidden="true"><b>⇄</b></div>
+      <input type="range" min="0" max="100" value="28" id="compare" aria-label="Reveal original">
+    </div>
+    <footer><strong id="name">Bloom</strong><span id="size"></span><span id="status" role="status">Loading…</span></footer>
+  </article>
+  <aside>
+    <div class="title"><h2>Pattern</h2><button id="reset">↺ Reset</button></div>
+    <div class="presets">
+      <button data-period="3">Fine</button>
+      <button data-period="5">Classic</button>
+      <button data-period="12">Wide</button>
+    </div>
+    <label>Period <output for="period"></output>
+      <input id="period" type="range" min=".25" max="20" step=".25" value="5"></label>
+    <label>Dot size <output for="pixel"></output>
+      <input id="pixel" type="range" min="0" max="20" value="0"></label>
+    <label>Phase <output for="phase"></output>
+      <input id="phase" type="range" min="-.5" max=".5" step=".01" value="0"></label>
+    <label>Color separation <output for="color"></output>
+      <input id="color" type="range" min="0" max="10" step=".1" value="1"></label>
+    <label>Seed <input type="number" min="0" max="9007199254740991" required id="seed" value="42"></label>
+    <button id="download" disabled>Download PNG <b>↓</b></button>
+  </aside>
+</main>
+<footer>Your photos stay on this device.<span>TypeScript · Web Worker</span></footer>
+</html>

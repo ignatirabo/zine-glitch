@@ -1,0 +1,30 @@
+// Emit intermediate buffers for Python's first-divergence checks.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { normalStream } from '../spike/random.js';
+import { composite, resize, variation, pixelPairs } from '../spike/effect.js';
+import { ycbcr, reduce, encode } from '../spike/jpeg.js';
+
+const [dir, args] = process.argv.slice(2);
+const { width, height, w, h, settings } = JSON.parse(args);
+const save = (key, data) => writeFileSync(join(dir, key), data);
+const rgba = readFileSync(join(dir, 'input'));
+const rng = normalStream(settings.seed);
+save('normal', Float32Array.from({length: 200000}, rng));
+composite(rgba);
+save('white', rgba);
+const half = Math.ceil(w / 2);
+const samples = resize(rgba, width, height, half, h);
+save('resize', samples);
+const noise = variation(half, h, settings.seed);
+save('noise', noise);
+const pairs = pixelPairs(samples, noise, w, h, settings);
+save('pairs', pairs);
+const [y, cb, cr] = ycbcr(pairs);
+save('y', y);
+save('cb', cb);
+save('cr', cr);
+const cb2 = reduce(cb, w, h), cr2 = reduce(cr, w, h);
+save('cb2', cb2);
+save('cr2', cr2);
+save('jpeg', encode(y, cb2, cr2, w, h));
