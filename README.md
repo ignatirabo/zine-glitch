@@ -1,5 +1,7 @@
 # Zine Glitch
 
+[Try the Rust/Wasm browser prototype and see test results](RUST.md)
+
 **English** · [Español](README.es.md)
 
 Turn photos into patterns of colored dots and waves. Try a sky, a foggy landscape, or a smooth gradient to see the bands clearly. Fine details turn into grain.
