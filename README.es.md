@@ -1,4 +1,4 @@
-# Zine Glitch
+# <img src="web/public/icon.png" width="40" height="40" align="absmiddle" alt=""> Zine Glitch
 
 [English](README.md) · **Español**
 
